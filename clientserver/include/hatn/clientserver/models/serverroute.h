@@ -41,6 +41,10 @@ HDU_UNIT(
     HDU_FIELD(auth_token3,TYPE_STRING,9)
     HDU_FIELD(auth_token4,TYPE_STRING,10)
     HDU_FIELD(no_tls,TYPE_BOOL,11)
+    // DER certificates the client accepts as trust anchors; when present the only source of trust, certificate_chain is
+    // then derived from them (whitem/docs/server-certificates-architecture.md §3). 13 is reserved for use_system_ca,
+    // 14 for the signed trust set.
+    HDU_REPEATED_FIELD(trust_anchors,TYPE_BYTES,12)
 )
 
 HATN_CLIENT_SERVER_NAMESPACE_END
