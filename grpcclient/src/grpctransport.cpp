@@ -35,6 +35,7 @@ namespace {
 #include <hatn/common/meta/enumint.h>
 #include <hatn/network/networkerror.h>
 #include <hatn/grpcclient/grpctransport.h>
+#include <hatn/grpcclient/grpcproxy.h>
 
 #include "grpctransport_p.h"
 
@@ -100,6 +101,25 @@ std::shared_ptr<grpc::ChannelCredentials> buildRouterCreds(const Router* router)
         sslOpts.pem_private_key = router->clientPrivKey();
     }
     return grpc::SslCredentials(sslOpts);
+}
+
+// Tell in the log that the environment names a proxy, and whether the channels to the address go through it.
+// Silent if no proxy variable is set.
+void logEnvProxy(const std::string& address, bool useEnvProxy)
+{
+    const auto proxy=envProxyInfo(useEnvProxy,address);
+    if (proxy.variable.empty())
+    {
+        return;
+    }
+
+    HATN_CTX_INFO_RECORDS("grpc channel proxy",
+                          {"target",address},
+                          {"proxy_var",proxy.variable},
+                          {"proxy",proxy.proxy},
+                          {"no_proxy",proxy.noProxy},
+                          {"use_env_proxy",proxy.useEnvProxy},
+                          {"proxy_in_use",proxy.inUse()})
 }
 
 } // anonymous namespace
@@ -194,6 +214,7 @@ void GrpcTransport::reconnect()
     HATN_CTX_DEBUG(1,"GrpcTransport::reconnect: rebuilding channels after network medium change")
 
     std::string address=pimpl->router->hosts().at(0).asString();
+    logEnvProxy(address,config().fieldValue(grpc_config::use_env_proxy));
     auto creds=buildRouterCreds(pimpl->router.get());
 
     auto serverName=pimpl->router->serverName();
@@ -313,6 +334,7 @@ void GrpcTransport::initChannels()
         return;
     }
     address=pimpl->router->hosts().at(0).asString();
+    logEnvProxy(address,config().fieldValue(grpc_config::use_env_proxy));
 
     auto creds=buildRouterCreds(pimpl->router.get());
     if (pimpl->router->isInsecure())
@@ -388,6 +410,13 @@ void detail::PriorityChannel::init(const GrpcTransport* cfg,
     // destroying the channel (suspend()/close()) deterministically tears down its subchannel
     // and socket instead of the pool keeping it alive for reuse by an equivalent channel.
     args.SetInt(GRPC_ARG_USE_LOCAL_SUBCHANNEL_POOL, 1);
+
+    // The library reads a proxy from the environment on its own, see grpcproxy.h. Switch that off unless the
+    // configuration asks for it.
+    if (!cfg->config().fieldValue(grpc_config::use_env_proxy))
+    {
+        args.SetInt(GRPC_ARG_ENABLE_HTTP_PROXY, 0);
+    }
 
     // Safety net: if a channel is ever left with no active calls (e.g. suspend() was missed),
     // drop its socket after this many idle ms instead of leaving it pinging indefinitely. 0

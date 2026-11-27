@@ -12,6 +12,7 @@ SET (HEADERS
     include/hatn/grpcclient/grpctransport.h
     include/hatn/grpcclient/grpcrouter.h
     include/hatn/grpcclient/grpclog.h
+    include/hatn/grpcclient/grpcproxy.h
 
     include/hatn/grpcclient/ipp/grpctransport.ipp
 )
@@ -21,6 +22,7 @@ SET (SOURCES
     src/grpctransport.cpp
     src/grpcstream.cpp
     src/grpclog.cpp
+    src/grpcproxy.cpp
 
     # DLL-private headers: keep gRPC/abseil/protobuf fully encapsulated inside
     # hatngrpcclient.dll. Listed here (not in HEADERS) so they are tracked but

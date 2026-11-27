@@ -169,6 +169,10 @@ constexpr const uint32_t DefaultClientIdleTimeoutMs=60000;
 constexpr const uint32_t DefaultClientIdleTimeoutMs=0;
 #endif
 
+// Whether connections go through a proxy named in the environment. Off: a variable left behind by another
+// program (a VPN or proxy tool) would otherwise silently take over every connection of the application.
+constexpr const bool DefaultUseEnvProxy=false;
+
 HDU_UNIT(grpc_config,
     HDU_FIELD(maximum_concurrent_calls,TYPE_UINT32,1,false,100)
     HDU_REPEATED_FIELD(priority_channels,TYPE_UINT8,2)
@@ -210,6 +214,10 @@ HDU_UNIT(grpc_config,
     // Deadline of unary calls in milliseconds. 0 (default): unary_deadline_timeout (seconds) is used.
     // Non-zero: takes precedence over unary_deadline_timeout, for deadlines that are not whole seconds.
     HDU_FIELD(unary_deadline_timeout_ms,TYPE_UINT32,31,false,0)
+    // false (default): the environment is ignored and connections are direct. true: connections go through
+    // the HTTP proxy that the gRPC library finds in the environment (grpc_proxy, else https_proxy, else
+    // http_proxy; see grpcproxy.h).
+    HDU_FIELD(use_env_proxy,TYPE_BOOL,32,false,DefaultUseEnvProxy)
 )
 
 namespace detail {
