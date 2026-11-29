@@ -176,6 +176,9 @@ HDU_UNIT_WITH(user_character_login,(HDU_BASE(db::object),HDU_BASE(with_user_char
 )
 
 HDU_UNIT_WITH(character,(HDU_BASE(user_character_full),HDU_BASE(at_server),HDU_BASE(with_uid)),
+    //! The idempotency key of the request that created the character, as the server echoes it to the owner (empty if
+    //! the request had none). A client recognises by it the character it asked for, however the character reaches it.
+    HDU_FIELD(creation_ref,TYPE_STRING,3)
     //! Manual position in the owner's list of characters, kept on the client only and never set
     //! by the server. 0/unset = natural order; N>0 = pinned at place N above all the others.
     HDU_FIELD(position,TYPE_UINT32,200)
