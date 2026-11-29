@@ -24,6 +24,7 @@
 #define HATNMOBILEAPPSERIALIZER_H
 
 #include <functional>
+#include <map>
 #include <string>
 
 #include <hatn/dataunit/unit.h>
@@ -56,6 +57,14 @@ HATN_CLIENTAPP_EXPORT void setMobileMessageSerializer(MobileMessageSerializer se
 //! The JSON of @a unit for a mobile app: the installed hook's output, or Unit::toString().
 HATN_CLIENTAPP_EXPORT std::string serializeMobileMessage(const std::string& messageTypeName,
                                                          HATN_DATAUNIT_NAMESPACE::Unit& unit);
+
+/**
+ * @brief The parameters of an event for a mobile app: one JSON object with a string value for each name, in the order of
+ *        the names. Empty (not "{}") when there are no parameters.
+ *
+ * Names and values are escaped as JSON strings; their bytes are taken as UTF-8 and are not validated.
+ */
+HATN_CLIENTAPP_EXPORT std::string serializeMobileParameters(const std::map<std::string,std::string>& parameters);
 
 HATN_CLIENTAPP_MOBILE_NAMESPACE_END
 

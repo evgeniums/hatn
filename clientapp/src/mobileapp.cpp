@@ -18,6 +18,11 @@
 #include <hatn/common/datetime.h>
 #include <hatn/common/meta/enumint.h>
 
+// before any rapidjson header: it fixes the size type of rapidjson
+#include <hatn/dataunit/rapidjsonstream.h>
+#include <rapidjson/stringbuffer.h>
+#include <rapidjson/writer.h>
+
 #include <hatn/dataunit/wirebufsolid.h>
 #include <hatn/dataunit/syntax.h>
 #include <hatn/dataunit/ipp/syntax.ipp>
@@ -106,6 +111,27 @@ std::string serializeMobileMessage(const std::string& messageTypeName, HATN_DATA
         return json;
     }
     return unit.toString();
+}
+
+//-----------------------------------------------------------------------------
+
+std::string serializeMobileParameters(const std::map<std::string,std::string>& parameters)
+{
+    if (parameters.empty())
+    {
+        return std::string{};
+    }
+
+    rapidjson::StringBuffer buffer;
+    rapidjson::Writer<rapidjson::StringBuffer> writer{buffer};
+    writer.StartObject();
+    for (const auto& parameter : parameters)
+    {
+        writer.Key(parameter.first.data(),parameter.first.size());
+        writer.String(parameter.second.data(),parameter.second.size());
+    }
+    writer.EndObject();
+    return std::string{buffer.GetString(),buffer.GetSize()};
 }
 
 //-----------------------------------------------------------------------------
@@ -422,6 +448,7 @@ size_t MobileApp::subscribeEvent(
         ntfcn.oid=event->oid;
         ntfcn.subject=event->subject;
         ntfcn.genericParameter=event->genericParameter;
+        ntfcn.parametersJson=serializeMobileParameters(event->parameters);
         if (env)
         {
             ntfcn.envId=env->name();

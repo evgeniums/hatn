@@ -114,6 +114,9 @@ struct Event : public EventKey
     std::string messageJson;
     std::string genericParameter;
     std::vector<std::pair<const char*,size_t>> buffers;
+    //! The named parameters of the event as one JSON object with string values, empty when the event has none
+    //! (serializeMobileParameters(), mobileserializer.h).
+    std::string parametersJson;
 };
 
 struct Error
