@@ -93,6 +93,10 @@ HDU_UNIT(pub_key,
     HDU_FIELD(signature,TYPE_BYTES,8)          //!< DER ECDSA signature of the key's signed data.
     HDU_FIELD(generation,TYPE_UINT64,9)        //!< Chat keys of on-device chats only.
     HDU_FIELD(device_key_id,TYPE_OBJECT_ID,10) //!< Chat keys of on-device chats only: the device key it was made with.
+    //! When the device that published the key was revoked; unset if it was not. Set by the server in responses. A
+    //! receiver refuses a message of this sender key whose server time is at or after it
+    //! (multi-device-architecture.md 6.2).
+    HDU_FIELD(revoked_at,TYPE_DATETIME,11)
 )
 
 HDU_UNIT(encryptable_string,
