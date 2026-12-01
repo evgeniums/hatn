@@ -161,6 +161,19 @@ void fillError(Error& out, const HATN_NAMESPACE::Error& ec, lib::string_view ser
     out.disposition=common::ApiErrorDisposition::Unknown;
     out.retryAfter=0;
     out.userParams.clear();
+    out.errorCode.clear();
+    out.errorCause.clear();
+    out.serverFamily.clear();
+    out.serverCode.clear();
+    if (ec)
+    {
+        const auto* apiError=ec.apiError();
+        if (apiError!=nullptr && !apiError->stringCode().empty())
+        {
+            out.serverFamily=apiError->family();
+            out.serverCode=apiError->stringCode();
+        }
+    }
     userErrorMapperInstance()(ec,service,method,out);
 }
 

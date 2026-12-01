@@ -33,7 +33,7 @@
 
 HATN_CLIENTAPP_MOBILE_NAMESPACE_BEGIN
 
-//! App-installable hook that fills Error::userCode/disposition/retryAfter from an internal
+//! App-installable hook that fills Error::userCode/disposition/retryAfter/errorCode/errorCause from an internal
 //! HATN_NAMESPACE::Error, optionally scoped by service/method (mirrors exec()'s own
 //! service/method parameters). hatn itself never interprets userCode - see Error::userCode
 //! above. Not thread-safe to call concurrently with fillError(); intended to be installed once,
@@ -47,8 +47,8 @@ using UserErrorMapper=std::function<void (const HATN_NAMESPACE::Error& ec,
 //! initially, so hatn behaves exactly as before this hook existed until an app installs one.
 HATN_CLIENTAPP_EXPORT void setUserErrorMapper(UserErrorMapper mapper);
 
-//! Fills out's code/codeString/message from ec, then runs the installed UserErrorMapper (if any)
-//! to also fill userCode/disposition/retryAfter. The single place mobileapp.cpp turns an
+//! Fills out's code/codeString/message/serverFamily/serverCode from ec, then runs the installed UserErrorMapper
+//! (if any) to also fill userCode/disposition/retryAfter/errorCode/errorCause. The single place mobileapp.cpp turns an
 //! internal Error into the bridge-facing one - see its call sites for why: several of them are
 //! lambdas that capture neither `this` nor a MobileApp_p, so the mapper is looked up via this
 //! process-wide accessor rather than threaded through as a parameter.
