@@ -97,6 +97,11 @@ HDU_UNIT(pub_key,
     //! receiver refuses a message of this sender key whose server time is at or after it
     //! (multi-device-architecture.md 6.2).
     HDU_FIELD(revoked_at,TYPE_DATETIME,11)
+    //! A response only, on a signing key: a signature of it by an earlier signing key of the same character, which a
+    //! device that was found again attaches (multi-device-architecture.md 9.9), and the id of that earlier key. A peer
+    //! accepts it only when it verifies under the signing key it has pinned.
+    HDU_FIELD(continuity_signer_key_id,TYPE_OBJECT_ID,12)
+    HDU_FIELD(continuity_signature,TYPE_BYTES,13)
 )
 
 HDU_UNIT(encryptable_string,
