@@ -139,6 +139,16 @@ struct Error
     //! how many there are and what each position means. Empty for non-parameterized codes.
     std::vector<std::string> userParams;
 
+    //! The stable code of the error alone and what it was chained over: codeString cut in two, so that
+    //! no application has to cut it itself. Filled by the mapper, as the app owns the rule of cutting.
+    //! errorCause is empty for an unchained error.
+    std::string errorCode;
+    std::string errorCause;
+    //! Family and string code that the server stated for its refusal (common::ApiError). Both are empty
+    //! when the error or its causes carry no server string code.
+    std::string serverFamily;
+    std::string serverCode;
+
     void reset()
     {
         code=0;
@@ -148,6 +158,10 @@ struct Error
         disposition=common::ApiErrorDisposition::Unknown;
         retryAfter=0;
         userParams.clear();
+        errorCode.clear();
+        errorCause.clear();
+        serverFamily.clear();
+        serverCode.clear();
     }
 };
 
