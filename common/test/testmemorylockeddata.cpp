@@ -54,7 +54,9 @@ BOOST_AUTO_TEST_CASE(StringConcat)
 }
 
 // macos and linux can provide huge memory pages, and with best effort locking a page that can not
-// be locked is used unlocked instead of throwing, so neither case below can expect a failure
+// be locked is used unlocked instead of throwing, so neither case below can expect a failure.
+// On Windows the minimum working set is grown on demand, but only up to 32 MiB (see
+// growWorkingSetForLock()), and these cases lock far more than that, so they still throw.
 #if !defined(__APPLE__) && !defined(__linux__) && !defined(HATN_MEMORY_LOCK_BEST_EFFORT)
 BOOST_AUTO_TEST_CASE(StringNotEnoughMemory)
 {    

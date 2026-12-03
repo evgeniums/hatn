@@ -163,6 +163,58 @@ static std::string FormatError(DWORD error)
     return s;
 }
 
+/*
+ * VirtualLock() can lock only as many pages as fit into the minimum working set of the process,
+ * less a small overhead, and the default minimum is about 200 KB, that is some 40 pages. Small
+ * keys are scattered over heap pages, so a handful of keys is enough to use it up and the lock
+ * fails with ERROR_WORKING_SET_QUOTA. The remedy documented by Microsoft is to raise the minimum
+ * working set, which is what growWorkingSetForLock() does, up to MaxLockWorkingSet.
+ */
+static const SIZE_T MaxLockWorkingSet = 32u * 1024u * 1024u;
+static const SIZE_T WorkingSetStep = 1024u * 1024u;
+
+//---------------------------------------------------------------
+static bool growWorkingSetForLock(SIZE_T& newMin)
+{
+    HANDLE process = GetCurrentProcess();
+
+    SIZE_T minSize = 0;
+    SIZE_T maxSize = 0;
+    if (!GetProcessWorkingSetSize(process, &minSize, &maxSize))
+    {
+        return false;
+    }
+    if (minSize >= MaxLockWorkingSet)
+    {
+        return false;
+    }
+
+    // at least double the minimum, at least by one step
+    newMin = minSize + (minSize > WorkingSetStep ? minSize : WorkingSetStep);
+    if (newMin > MaxLockWorkingSet)
+    {
+        newMin = MaxLockWorkingSet;
+    }
+    // the maximum must stay above the minimum
+    SIZE_T newMax = maxSize;
+    if (newMax < newMin + WorkingSetStep)
+    {
+        newMax = newMin + WorkingSetStep;
+    }
+
+    if (!SetProcessWorkingSetSize(process, newMin, newMax))
+    {
+        static std::atomic<bool> setFailureReported{false};
+        if (!setFailureReported.exchange(true, std::memory_order_relaxed))
+        {
+            DWORD e = GetLastError();
+            HATN_WARN(mlockdata, "SetProcessWorkingSetSize() failed: LastError = " << e << " (" << FormatError(e) << ")");
+        }
+        return false;
+    }
+    return true;
+}
+
 //---------------------------------------------------------------
 bool MemoryLocker::doLockRegion(void *p, size_t n)
 {
@@ -170,16 +222,43 @@ bool MemoryLocker::doLockRegion(void *p, size_t n)
         return true;
 
     DWORD e = GetLastError();
+
+    // the caller holds the mutex, so growth of the working set is serialized
+    if (e == ERROR_WORKING_SET_QUOTA)
+    {
+        SIZE_T newMin = 0;
+        while (growWorkingSetForLock(newMin))
+        {
+            if (VirtualLock(p, n))
+            {
+                static std::atomic<bool> growthReported{false};
+                if (!growthReported.exchange(true, std::memory_order_relaxed))
+                {
+                    HATN_INFO(mlockdata, "minimum working set of the process raised to " << newMin
+                                         << " bytes to lock secret data, pages held: " << lockedCounter.size());
+                }
+                return true;
+            }
+            e = GetLastError();
+            if (e != ERROR_WORKING_SET_QUOTA)
+            {
+                break;
+            }
+        }
+    }
+
 #ifdef HATN_MEMORY_LOCK_BEST_EFFORT
     if (!LockFailureReported.exchange(true, std::memory_order_relaxed))
     {
         HATN_WARN(mlockdata, "VirtualLock() failed: LastError = " << e << " (" << FormatError(e)
-                             << "), secret data will be kept in unlocked memory");
+                             << "), pages held: " << lockedCounter.size()
+                             << ", secret data will be kept in unlocked memory");
     }
     return false;
 #else
     std::stringstream ss;
-    ss << "VirtualLock() failed: LastError = " << e << " (" << FormatError(e) << ")";
+    ss << "VirtualLock() failed: LastError = " << e << " (" << FormatError(e) << "), pages held: "
+       << lockedCounter.size();
     throw std::runtime_error(ss.str());
 #endif
 }
@@ -214,6 +293,41 @@ void MemoryLocker::doUnlockRegion(void *p, size_t n)
  */
 const size_t MemoryLocker::pageSize = sysconf(_SC_PAGESIZE);
 
+#include <sys/resource.h>
+
+/*
+ * The soft RLIMIT_MEMLOCK is often far below the hard one (8 MiB on current Linux kernels, 64 KiB
+ * on older ones and in some containers), and a process may raise its soft limit up to the hard one
+ * without any privilege. The hard limit does not change, so this is tried once per process.
+ * The caller holds the mutex.
+ */
+static bool raiseMemlockSoftLimit()
+{
+    static bool tried = false;
+    if (tried)
+    {
+        return false;
+    }
+    tried = true;
+
+    struct rlimit lim;
+    if (getrlimit(RLIMIT_MEMLOCK, &lim) != 0 || lim.rlim_cur >= lim.rlim_max)
+    {
+        return false;
+    }
+
+    auto oldSoft = lim.rlim_cur;
+    lim.rlim_cur = lim.rlim_max;
+    if (setrlimit(RLIMIT_MEMLOCK, &lim) != 0)
+    {
+        return false;
+    }
+
+    HATN_INFO(mlockdata, "soft RLIMIT_MEMLOCK raised from " << static_cast<unsigned long long>(oldSoft)
+                         << " to " << static_cast<unsigned long long>(lim.rlim_max) << " bytes");
+    return true;
+}
+
 //---------------------------------------------------------------
 bool MemoryLocker::doLockRegion(void *p, size_t n)
 {
@@ -221,16 +335,29 @@ bool MemoryLocker::doLockRegion(void *p, size_t n)
         return true;
 
     int e = errno;
+
+    if (e == ENOMEM || e == EAGAIN || e == EPERM)
+    {
+        if (raiseMemlockSoftLimit())
+        {
+            if (mlock(p, n) == 0)
+                return true;
+            e = errno;
+        }
+    }
+
 #ifdef HATN_MEMORY_LOCK_BEST_EFFORT
     if (!LockFailureReported.exchange(true, std::memory_order_relaxed))
     {
         HATN_WARN(mlockdata, "mlock() failed: errno = " << e << " (" << strerror(e)
-                             << "), secret data will be kept in unlocked memory");
+                             << "), pages held: " << lockedCounter.size()
+                             << ", secret data will be kept in unlocked memory");
     }
     return false;
 #else
     std::stringstream ss;
-    ss << "mlock() failed: errno = " << e << " (" << strerror(e) << ")";
+    ss << "mlock() failed: errno = " << e << " (" << strerror(e) << "), pages held: "
+       << lockedCounter.size();
     throw std::runtime_error(ss.str());
 #endif
 }
