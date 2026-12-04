@@ -28,6 +28,20 @@ constexpr const char* RouteProtocolTcp="tcp";
 constexpr const char* RouteProtocolTls="tls";
 constexpr const char* RouteProtocolGrpc="grpc";
 
+/**
+ * Signed revision of the trust anchors of a route hop (whitem/docs/server-certificates-architecture.md §4).
+ *
+ * The signature is made over a canonical encoding rebuilt from the fields, never over these serialized bytes.
+ */
+HDU_UNIT(
+    trust_set,
+    HDU_FIELD(rev,TYPE_UINT64,1)                // from 1
+    HDU_REPEATED_FIELD(anchors,TYPE_BYTES,2)    // DER certificates
+    HDU_REPEATED_FIELD(signers,TYPE_BYTES,3)    // SHA-256 of the DER of the anchors whose keys may sign the next set
+    HDU_FIELD(signed_by,TYPE_BYTES,4)           // SHA-256 of the DER of the signing certificate
+    HDU_FIELD(signature,TYPE_BYTES,5)
+)
+
 HDU_UNIT(
     server_node,
     HDU_FIELD(name,TYPE_STRING,1)
@@ -41,6 +55,11 @@ HDU_UNIT(
     HDU_FIELD(auth_token3,TYPE_STRING,9)
     HDU_FIELD(auth_token4,TYPE_STRING,10)
     HDU_FIELD(no_tls,TYPE_BOOL,11)
+    // DER certificates the client accepts as trust anchors; when present the only source of trust, certificate_chain is
+    // then derived from them (whitem/docs/server-certificates-architecture.md §3). 13 is reserved for use_system_ca.
+    HDU_REPEATED_FIELD(trust_anchors,TYPE_BYTES,12)
+    // The signed set the anchors come from, once the client has adopted one (§4); its anchors equal trust_anchors.
+    HDU_FIELD(trust_set,trust_set::TYPE,14)
 )
 
 HATN_CLIENT_SERVER_NAMESPACE_END

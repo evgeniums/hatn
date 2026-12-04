@@ -56,6 +56,8 @@
     Do(ClientServerError,INVALID_NETWORK_PROTOCOL_CONFIGURATION,_TR("invalid configuration of network protocol","clientserver")) \
     Do(ClientServerError,DATA_NOT_FOUND_OR_EXPIRED,_TR("data not found or expired","clientserver")) \
     Do(ClientServerError,USER_CANT_BE_CONTACTED,_TR("you cannot contact this user","clientserver")) \
+    Do(ClientServerError,TRUST_SET_INVALID,_TR("invalid trust set of server certificates","clientserver")) \
+    Do(ClientServerError,TRUST_SET_REJECTED,_TR("trust set of server certificates rejected","clientserver")) \
 
 HATN_CLIENT_SERVER_NAMESPACE_BEGIN
 

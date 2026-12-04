@@ -53,7 +53,8 @@ class TlsClientConfig : public TcpClientConfig
             m_concatenatedServerCerts.clear();
         }
 
-        const std::string& serverCerts() const noexcept
+        //! A copy taken under the lock: the CA may be replaced while a channel is being built from it.
+        std::string serverCerts() const
         {
             common::MutexScopedLock l(m_mutex);
 
@@ -86,7 +87,7 @@ class TlsClientConfig : public TcpClientConfig
             clientCertChain();
         }
 
-        const std::string& clientCertChain() const noexcept
+        std::string clientCertChain() const
         {
             common::MutexScopedLock l(m_mutex);
 
@@ -106,7 +107,7 @@ class TlsClientConfig : public TcpClientConfig
             m_clientPrivKey=std::move(value);
         }
 
-        const std::string& clientPrivKey() const noexcept
+        std::string clientPrivKey() const
         {
             common::MutexScopedLock l(m_mutex);
             return m_clientPrivKey;
