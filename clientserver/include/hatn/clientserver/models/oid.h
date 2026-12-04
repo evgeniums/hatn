@@ -112,9 +112,11 @@ HDU_UNIT(uid,
     HDU_FIELD(local,topic_object::TYPE,1) //!< ID at local database
     HDU_FIELD(server,server_object::TYPE,2) //!< ID at server database
     HDU_FIELD(global,guid::TYPE,3) //!< Global guid
-    HDU_FIELD(version,TYPE_STRING,4) //!< Optional object version
-    HDU_FIELD(index,TYPE_UINT64,5) //!< Optional object index
-    HDU_FIELD(date,TYPE_DATE,6) //!< Optional date of ID used for date partitioning
+    //! Fields 4 and 5 are never set and nothing reads them. They stay in the unit only because the key
+    //! layout of uidIdx() (genericdbmodels.h) is built on them: removing them would change the index id
+    //! and orphan every entry already stored. Tag 6 was a date and is retired, do not reuse it.
+    HDU_FIELD(version,TYPE_STRING,4)
+    HDU_FIELD(index,TYPE_UINT64,5)
 )
 
 //! Object with universal identificator
@@ -457,21 +459,18 @@ class Uid : public common::WithSharedValue<uid::managed>
         {
             if (!local().isNull() && !other.local().isNull())
             {
-                return HATN_DATAUNIT_NAMESPACE::unitsEqual(local().get(),other.local().get())
-                       && version()==other.version() && index() == other.index();
+                return HATN_DATAUNIT_NAMESPACE::unitsEqual(local().get(),other.local().get());
             }
             if (!server().isNull() && !other.server().isNull())
             {
-                return HATN_DATAUNIT_NAMESPACE::unitsEqual(server().get(),other.server().get())
-                       && version()==other.version() && index() == other.index();
+                return HATN_DATAUNIT_NAMESPACE::unitsEqual(server().get(),other.server().get());
             }
             if (!global().isNull() && !other.global().isNull())
             {
-                return HATN_DATAUNIT_NAMESPACE::unitsEqual(global().get(),other.global().get())
-                       && version()==other.version() && index() == other.index();
+                return HATN_DATAUNIT_NAMESPACE::unitsEqual(global().get(),other.global().get());
             }
 
-            return HATN_DATAUNIT_NAMESPACE::unitsEqual(get(),other) && version()==other.version() && index() == other.index();
+            return HATN_DATAUNIT_NAMESPACE::unitsEqual(get(),other);
         }
 
         bool isServerOidEqual(const Uid& other) const noexcept
@@ -622,85 +621,6 @@ class Uid : public common::WithSharedValue<uid::managed>
         {
             auto val=toString();
             return common::SHA1::containerHash(val);
-        }
-
-        void setVersion(lib::string_view value)
-        {
-            if (isNull())
-            {
-                create();
-            }
-            get()->setFieldValue(uid::version,value);
-        }
-
-        void setIndex(uint64_t value)
-        {
-            if (isNull())
-            {
-                create();
-            }
-            get()->setFieldValue(uid::index,value);
-        }
-
-        void setIndex(const common::Date date)
-        {
-            if (isNull())
-            {
-                create();
-            }
-            get()->setFieldValue(uid::date,date);
-        }
-
-        common::Date date() const
-        {
-            if (isNull())
-            {
-                return common::Date{};
-            }
-            return get()->fieldValue(uid::date);
-        }
-
-        uint64_t index() const
-        {
-            if (isNull())
-            {
-                return 0;
-            }
-            return get()->fieldValue(uid::index);
-        }
-
-        lib::string_view version() const
-        {
-            if (isNull())
-            {
-                return lib::string_view{};
-            }
-            return get()->fieldValue(uid::version);
-        }
-
-        void clearVersion()
-        {
-            if (!isNull())
-            {
-                get()->field(uid::version).fieldReset();
-            }
-        }
-
-        void clearIndex()
-        {
-            if (!isNull())
-            {
-                get()->field(uid::index).fieldReset();
-            }
-        }
-
-        bool isPartitioned() const
-        {
-            if (isNull())
-            {
-                return false;
-            }
-            return !date().isNull();
         }
 };
 

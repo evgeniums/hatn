@@ -220,42 +220,13 @@ class ObjectsCache_p
     {
         auto operator()() const
         {
-            if constexpr (Traits::IndexVersionField.value)
-            {
-                if constexpr (Traits::IndexIndexField.value)
-                {
-                    auto query=HATN_DB_NAMESPACE::makeQuery(
-                        uidIdx(),
-                        db::where(with_uid_idx::ids,HATN_DB_NAMESPACE::query::in,ids).
-                        and_(db::field(with_uid::uid,uid::version),db::query::eq,uid.version()).
-                        and_(db::field(with_uid::uid,uid::index),db::query::eq,uid.index())
-                        ,
-                        topic
-                        );
-                    return query;
-                }
-                else
-                {
-                    auto query=HATN_DB_NAMESPACE::makeQuery(
-                        uidIdx(),
-                        db::where(with_uid_idx::ids,HATN_DB_NAMESPACE::query::in,ids).
-                        and_(db::field(with_uid::uid,uid::version),db::query::eq,uid.version())
-                        ,
-                        topic
-                        );
-                    return query;
-                }
-            }
-            else
-            {
-                auto query=HATN_DB_NAMESPACE::makeQuery(
-                    uidIdx(),
-                    db::where(with_uid_idx::ids,HATN_DB_NAMESPACE::query::in,ids)
-                    ,
-                    topic
-                    );
-                return query;
-            }
+            auto query=HATN_DB_NAMESPACE::makeQuery(
+                uidIdx(),
+                db::where(with_uid_idx::ids,HATN_DB_NAMESPACE::query::in,ids)
+                ,
+                topic
+                );
+            return query;
         }
 
         QueryBuilder(Uid uid, lib::string_view topic) : uid(std::move(uid)), topic(topic)

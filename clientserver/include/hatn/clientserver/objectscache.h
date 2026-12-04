@@ -56,9 +56,6 @@ class AbstractCache : public CacheConfig
 struct ObjectsCacheTraits
 {
     constexpr static const char* DbModel="cache";
-
-    constexpr static const auto IndexVersionField=hana::false_c;
-    constexpr static const auto IndexIndexField=hana::false_c;
 };
 
 template <typename Traits, typename Derived>
