@@ -181,6 +181,7 @@ SET (HEADERS
     include/hatn/common/date.h
     include/hatn/common/time.h
     include/hatn/common/datetime.h
+    include/hatn/common/clockoffset.h
     include/hatn/common/daterange.h
 
     include/hatn/common/meta/consttraits.h
@@ -283,6 +284,7 @@ SET (SOURCES
 
     src/singleton.cpp
     src/datetime.cpp
+    src/clockoffset.cpp
 
     src/taskcontext.cpp
 

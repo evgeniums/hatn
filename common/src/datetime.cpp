@@ -27,10 +27,23 @@
 
 #include <hatn/common/datetime.h>
 #include <hatn/common/daterange.h>
+#include <hatn/common/clockoffset.h>
 
 HATN_COMMON_NAMESPACE_BEGIN
 
 namespace {
+
+    //! Current UTC time of the OS clock with the application offset applied, see clockoffset.h.
+    boost::posix_time::ptime correctedUtcNow()
+    {
+        auto pt=boost::posix_time::microsec_clock::universal_time();
+        const auto shiftMs=utcClockShiftMs();
+        if (shiftMs!=0)
+        {
+            pt+=boost::posix_time::milliseconds(shiftMs);
+        }
+        return pt;
+    }
 
     //! @todo critical: support negative times: epoch and year BC
 
@@ -213,7 +226,7 @@ Result<Date> Date::parse(const lib::string_view& str, Format format, uint16_t ba
 
 Date Date::currentUtc()
 {
-    auto d=boost::gregorian::day_clock::universal_day();
+    auto d=correctedUtcNow().date();
     return makeDate(d);
 }
 
@@ -221,7 +234,7 @@ Date Date::currentUtc()
 
 Date Date::currentLocal()
 {
-    auto d=boost::gregorian::day_clock::local_day();
+    auto d=utcToLocal(correctedUtcNow()).first.date();
     return makeDate(d);
 }
 
@@ -491,7 +504,7 @@ Result<Time> Time::parse(const lib::string_view& str, FormatPrecision precision,
 
 Time Time::currentUtc()
 {
-    auto pt=boost::posix_time::microsec_clock::universal_time();
+    auto pt=correctedUtcNow();
     return makeTime(pt);
 }
 
@@ -499,7 +512,7 @@ Time Time::currentUtc()
 
 Time Time::currentLocal()
 {
-    auto pt=boost::posix_time::microsec_clock::local_time();
+    auto pt=utcToLocal(correctedUtcNow()).first;
     return makeTime(pt);
 }
 
@@ -604,7 +617,7 @@ Result<DateTime> DateTime::parseIsoString(const lib::string_view& str)
 
 DateTime DateTime::currentUtc()
 {
-    auto pt=boost::posix_time::microsec_clock::universal_time();
+    auto pt=correctedUtcNow();
     return DateTime{makeDate(pt.date()),makeTime(pt),0};
 }
 
@@ -612,7 +625,7 @@ DateTime DateTime::currentUtc()
 
 void DateTime::loadCurrentUtc()
 {
-    auto pt=boost::posix_time::microsec_clock::universal_time();
+    auto pt=correctedUtcNow();
     m_date=makeDate(pt.date());
     m_time=makeTime(pt);
 }
@@ -621,7 +634,7 @@ void DateTime::loadCurrentUtc()
 
 DateTime DateTime::currentLocal()
 {
-    auto utc=boost::posix_time::microsec_clock::universal_time();
+    auto utc=correctedUtcNow();
     auto local=utcToLocal(utc);
     const auto& localDt=local.first;
 
@@ -632,7 +645,7 @@ DateTime DateTime::currentLocal()
 
 void DateTime::loadCurrentLocal()
 {
-    auto utc=boost::posix_time::microsec_clock::universal_time();
+    auto utc=correctedUtcNow();
     auto local=utcToLocal(utc);
     const auto& localDt=local.first;
     m_date=makeDate(localDt.date());
@@ -644,7 +657,7 @@ void DateTime::loadCurrentLocal()
 
 DateTime DateTime::current(int16_t tz)
 {
-    auto utc=boost::posix_time::microsec_clock::universal_time();
+    auto utc=correctedUtcNow();
     DateTime dt{makeDate(utc.date()),makeTime(utc),tz};
     dt.addMinutes(tz);
     return dt;
@@ -661,7 +674,7 @@ DateTime DateTime::current()
 
 void DateTime::loadCurrent(int16_t tz)
 {
-    auto utc=boost::posix_time::microsec_clock::universal_time();
+    auto utc=correctedUtcNow();
     m_date=makeDate(utc.date());
     m_time=makeTime(utc);
     m_tz=tz;
@@ -679,7 +692,7 @@ void DateTime::loadCurrent()
 
 int64_t DateTime::millisecondsSinceEpoch()
 {
-    auto pt=boost::posix_time::microsec_clock::universal_time();
+    auto pt=correctedUtcNow();
     auto epoch=boost::posix_time::from_time_t(0);
     return (pt-epoch).total_milliseconds();
     // return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
@@ -689,7 +702,7 @@ int64_t DateTime::millisecondsSinceEpoch()
 
 int32_t DateTime::secondsSinceEpoch()
 {
-    auto pt=boost::posix_time::microsec_clock::universal_time();
+    auto pt=correctedUtcNow();
     auto epoch=boost::posix_time::from_time_t(0);
     return (pt-epoch).total_seconds();
 

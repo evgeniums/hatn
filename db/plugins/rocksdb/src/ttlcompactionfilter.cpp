@@ -17,6 +17,7 @@
 
 #include <chrono>
 
+#include <hatn/common/clockoffset.h>
 #include <hatn/logcontext/contextlogger.h>
 
 #include <hatn/db/plugins/rocksdb/ttlmark.h>
@@ -32,7 +33,8 @@ bool TtlCompactionFilter::Filter(int /*level*/, const ROCKSDB_NAMESPACE::Slice& 
                                  std::string* /*new_value*/,
                                  bool* /*value_changed*/) const
 {    
-    auto tp=static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count());
+    // corrected UTC, like the time of the expiry marks, see ttlmark.cpp
+    auto tp=static_cast<uint32_t>(common::correctedNowMs()/1000);
     bool expired=TtlMark::isExpired(existing_value,tp);
 #if 0
     std::cout << "TtlCompactionFilter::Filter key=" << logKey(key) << " tp="

@@ -21,6 +21,7 @@ SET(TEST_SOURCES
     ${COMMON_TEST_SRC}/testflatmap.cpp
     ${COMMON_TEST_SRC}/testresult.cpp
     ${COMMON_TEST_SRC}/testdatetime.cpp
+    ${COMMON_TEST_SRC}/testclockoffset.cpp
     ${COMMON_TEST_SRC}/testtaskcontext.cpp
     ${COMMON_TEST_SRC}/testlru.cpp
     ${COMMON_TEST_SRC}/testsimplequeue.cpp
