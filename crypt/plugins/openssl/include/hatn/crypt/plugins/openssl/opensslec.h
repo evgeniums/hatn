@@ -53,6 +53,18 @@ class HATN_OPENSSL_EXPORT ECPrivateKey : public OpenSslPrivateKey
 
         virtual common::Error doGenerate() override;
 
+        /**
+         * @brief Import the key
+         *
+         * Besides PEM and DER of the base class, RAW_PLAIN is accepted: the private scalar as a big-endian number
+         * of exactly the byte length of the curve order, in the range 1..order-1. The public key is computed.
+         */
+        virtual common::Error doImportFromBuf(
+            const char* buf,
+            size_t size,
+            ContainerFormat format,
+            bool keepContent) override;
+
         common::ValueOrDefault<int,0> m_curveNid;
 };
 

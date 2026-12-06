@@ -15,8 +15,12 @@
 /****************************************************************************/
 
 #include <cstring>
+#include <memory>
 
 #include <openssl/obj_mac.h>
+#include <openssl/objects.h>
+#include <openssl/asn1.h>
+#include <openssl/bn.h>
 
 #include <hatn/common/makeshared.h>
 
@@ -51,9 +55,159 @@ int secgCurveNid(const char* name) noexcept
     return 0;
 }
 
+//! Number of bytes of a DER length field.
+size_t derLengthSize(size_t length) noexcept
+{
+    if (length<128)
+    {
+        return 1;
+    }
+    size_t n=1;
+    while (length>0)
+    {
+        ++n;
+        length>>=8;
+    }
+    return n;
+}
+
+//! Write a DER length field, returns the number of written bytes.
+size_t derPutLength(unsigned char* out, size_t length) noexcept
+{
+    if (length<128)
+    {
+        out[0]=static_cast<unsigned char>(length);
+        return 1;
+    }
+    size_t bytes=derLengthSize(length)-1;
+    out[0]=static_cast<unsigned char>(0x80|bytes);
+    for (size_t i=0;i<bytes;i++)
+    {
+        out[bytes-i]=static_cast<unsigned char>(length&0xFF);
+        length>>=8;
+    }
+    return bytes+1;
+}
+
 }
 
 /******************* ECPrivateKey ********************/
+
+//---------------------------------------------------------------
+Error ECPrivateKey::doImportFromBuf(const char *buf, size_t size, ContainerFormat format, bool keepContent)
+{
+    if (format!=ContainerFormat::RAW_PLAIN)
+    {
+        if (format==ContainerFormat::RAW_ENCRYPTED)
+        {
+            return cryptError(CryptError::UNSUPPORTED_KEY_FORMAT);
+        }
+        return OpenSslPrivateKey::doImportFromBuf(buf,size,format,keepContent);
+    }
+
+    if (m_curveNid.val==0)
+    {
+        return cryptError(CryptError::INVALID_ALGORITHM);
+    }
+
+    ::ERR_clear_error();
+
+    std::unique_ptr<EC_GROUP,void(*)(EC_GROUP*)> group(::EC_GROUP_new_by_curve_name(m_curveNid.val),&::EC_GROUP_free);
+    if (!group)
+    {
+        return makeLastSslError(CryptError::KEY_INITIALIZATION_FAILED);
+    }
+    const BIGNUM* order=::EC_GROUP_get0_order(group.get());
+    if (order==nullptr)
+    {
+        return makeLastSslError(CryptError::KEY_INITIALIZATION_FAILED);
+    }
+
+    // the scalar must have exactly the byte length of the curve order
+    const size_t scalarSize=static_cast<size_t>((::BN_num_bits(order)+7)/8);
+    if (size!=scalarSize)
+    {
+        return cryptError(CryptError::INVALID_KEY_LENGTH);
+    }
+
+    // the scalar must be in the range 1..order-1
+    std::unique_ptr<BIGNUM,void(*)(BIGNUM*)> scalar(
+        ::BN_bin2bn(reinterpret_cast<const unsigned char*>(buf),static_cast<int>(size),nullptr),
+        &::BN_clear_free
+    );
+    if (!scalar)
+    {
+        return makeLastSslError(CryptError::KEY_INITIALIZATION_FAILED);
+    }
+    if (::BN_is_zero(scalar.get()) || ::BN_cmp(scalar.get(),order)>=0)
+    {
+        return cryptError(CryptError::KEY_INITIALIZATION_FAILED);
+    }
+
+    // DER of the curve OID
+    const ASN1_OBJECT* oid=::OBJ_nid2obj(m_curveNid.val);
+    if (oid==nullptr)
+    {
+        return makeLastSslError(CryptError::KEY_INITIALIZATION_FAILED);
+    }
+    unsigned char oidDer[32];
+    const int oidSize=::i2d_ASN1_OBJECT(oid,nullptr);
+    if (oidSize<=0 || static_cast<size_t>(oidSize)>sizeof(oidDer))
+    {
+        return makeLastSslError(CryptError::KEY_INITIALIZATION_FAILED);
+    }
+    {
+        unsigned char* p=oidDer;
+        if (::i2d_ASN1_OBJECT(oid,&p)!=oidSize)
+        {
+            return makeLastSslError(CryptError::KEY_INITIALIZATION_FAILED);
+        }
+    }
+
+    // SEC1 ECPrivateKey without the public key, which OpenSSL and BoringSSL compute on parsing:
+    //   SEQUENCE { INTEGER 1, OCTET STRING scalar, [0] OID }
+    const size_t privTlv=1+derLengthSize(size)+size;
+    const size_t paramsTlv=1+derLengthSize(static_cast<size_t>(oidSize))+static_cast<size_t>(oidSize);
+    const size_t bodySize=3+privTlv+paramsTlv;
+    const size_t totalSize=1+derLengthSize(bodySize)+bodySize;
+
+    common::MemoryLockedArray der;
+    der.resize(totalSize);
+    {
+        auto* p=reinterpret_cast<unsigned char*>(der.data());
+        *p++=0x30;
+        p+=derPutLength(p,bodySize);
+        *p++=0x02;
+        *p++=0x01;
+        *p++=0x01;
+        *p++=0x04;
+        p+=derPutLength(p,size);
+        ::memcpy(p,buf,size);
+        p+=size;
+        *p++=0xA0;
+        p+=derPutLength(p,static_cast<size_t>(oidSize));
+        ::memcpy(p,oidDer,static_cast<size_t>(oidSize));
+        p+=oidSize;
+        Assert(static_cast<size_t>(p-reinterpret_cast<unsigned char*>(der.data()))==totalSize,"Invalid size of DER of EC private key");
+    }
+
+    const unsigned char* derData=reinterpret_cast<const unsigned char*>(der.data());
+    EVP_PKEY* pkey=::d2i_PrivateKey(EVP_PKEY_EC,nullptr,&derData,static_cast<long>(der.size()));
+    if (pkey==nullptr)
+    {
+        return makeLastSslError(CryptError::KEY_INITIALIZATION_FAILED);
+    }
+
+    nativeHandler().reset();
+    nativeHandler().handler=pkey;
+
+    if (keepContent)
+    {
+        loadContent(buf,size);
+        setFormat(format);
+    }
+    return Error();
+}
 
 //---------------------------------------------------------------
 Error ECPrivateKey::doGenerate()

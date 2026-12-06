@@ -41,6 +41,8 @@ SET (TEST_SOURCES
     ${CRYPT_TEST_SRC}/testx509.cpp
     ${CRYPT_TEST_SRC}/testtls.cpp
     ${CRYPT_TEST_SRC}/testasymmetric.cpp
+    ${CRYPT_TEST_SRC}/testslip39.cpp
+    ${CRYPT_TEST_SRC}/testecrawscalar.cpp
 )
 
 ADD_HATN_CTESTS(crypt ${TEST_SOURCES} ${TEST_HEADERS})

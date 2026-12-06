@@ -54,6 +54,8 @@ SET (HEADERS
     include/hatn/crypt/checksharedsecret.h
 
     include/hatn/crypt/ecdhkeys.h
+
+    include/hatn/crypt/slip39.h
 )
 
 SET (SOURCES
@@ -81,6 +83,9 @@ SET (SOURCES
     src/passphraseprotectedkey.cpp
 
     src/ecdhkeys.cpp
+
+    src/slip39.cpp
+    src/slip39wordlist.cpp
 )
 
 BUILD_HATN_MODULE()
