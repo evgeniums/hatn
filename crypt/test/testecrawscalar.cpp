@@ -254,6 +254,11 @@ void checkVector(std::shared_ptr<CryptPlugin>& plugin, const EcVector& v)
         importRaw(alg,std::string(v.i)+"01",ec);
         BOOST_CHECK_MESSAGE(ec,"long scalar must be rejected");
 
+        // a valid scalar with a leading zero byte is one byte too long: it must be rejected by
+        // its length, not by the range check that the previous case fails anyway
+        importRaw(alg,std::string("00")+v.i,ec);
+        BOOST_CHECK_MESSAGE(ec,"long scalar with a leading zero byte must be rejected");
+
         importRaw(alg,std::string(),ec);
         BOOST_CHECK_MESSAGE(ec,"empty scalar must be rejected");
     }

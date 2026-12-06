@@ -598,6 +598,21 @@ void checkGenerateErrors(std::shared_ptr<CryptPlugin>& plugin)
     BOOST_REQUIRE(!slip39::generate(plugin.get(),secret.data(),16,2,3,"",good));
     std::string mnemonic;
     BOOST_CHECK(!slip39::encodeMnemonic(good[0],mnemonic));
+
+    // the iteration exponent has 4 bits: every value round-trips through the words
+    // (set by hand, generation with a large exponent would take minutes)
+    for (uint8_t exponent=0;exponent<=15;exponent++)
+    {
+        auto withExponent=good[0];
+        withExponent.iterationExponent=exponent;
+        std::string words;
+        BOOST_REQUIRE(!slip39::encodeMnemonic(withExponent,words));
+        slip39::Share decoded;
+        BOOST_REQUIRE(!slip39::decodeMnemonic(words,decoded));
+        BOOST_CHECK_EQUAL(static_cast<int>(decoded.iterationExponent),static_cast<int>(exponent));
+        BOOST_CHECK(decoded==withExponent);
+    }
+
     auto bad=good[0];
     bad.identifier=0x8000;
     BOOST_CHECK(isError(slip39::encodeMnemonic(bad,mnemonic),Slip39Error::INVALID_PARAMETERS));
