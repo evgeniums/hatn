@@ -35,6 +35,7 @@ SET (TEST_SOURCES
     ${DB_TEST_SRC}/testtransaction.cpp
     ${DB_TEST_SRC}/testdeletecreate.cpp
     ${DB_TEST_SRC}/testfindrangein.cpp
+    ${DB_TEST_SRC}/testfindall.cpp
     ${DB_TEST_SRC}/testmodeltopics.cpp
 
     ${DB_TEST_SRC}/testupdateserialize.cpp

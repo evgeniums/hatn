@@ -992,8 +992,9 @@ Result<IndexKeys> HATN_ROCKSDB_SCHEMA_EXPORT indexKeys(
             HATN_CTX_SCOPE_POP()
         }
 
-        // if query includes partition query then partitions are altready presorted by that field
-        if (withPartitionQuery && keys.size()>=partitionLimit)
+        // if query includes partition query then partitions are altready presorted by that field;
+        // a query without a limit (limit 0, as in Client::findAllPartitioned()) reads every partition
+        if (withPartitionQuery && limit!=0 && keys.size()>=partitionLimit)
         {
             // break iteration if limit reached
             break;

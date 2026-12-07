@@ -548,6 +548,18 @@ class HATN_DB_EXPORT Client : public common::WithID
             return dbError(DbError::DB_NOT_OPEN);
         }
 
+        /**
+         * @brief Finds every object of a model in a topic.
+         * @param topic Topic.
+         * @param model Model.
+         * @param order Order by object ID.
+         * @return Every object of the topic, in one vector.
+         *
+         * The query has no limit (find() and count() stop at IndexQuery::DefaultLimit, 100 rows,
+         * when a query has no limit of its own; findAll() does not). Meant for tables that are bounded by design.
+         * A table that grows without bound is better read in batches: find() over oidIdx() with setLimit(),
+         * continuing from the last object ID.
+         */
         template <typename ModelT>
         Result<HATN_COMMON_NAMESPACE::pmr::vector<DbObject>> findAll(
                 Topic topic,
@@ -559,6 +571,7 @@ class HATN_DB_EXPORT Client : public common::WithID
             if (m_open)
             {
                 auto query=makeQuery(oidIdx(),query::where(object::_id,query::gte,query::First,order),topic);
+                query.setLimit(0);
                 ModelIndexQuery q{query,model->model.indexId(query.indexT())};
 
                 return doFind(*model->info,q);
@@ -568,6 +581,11 @@ class HATN_DB_EXPORT Client : public common::WithID
             return dbError(DbError::DB_NOT_OPEN);
         }
 
+        /**
+         * @brief Finds every object of a date-partitioned model in a topic, in every partition.
+         *
+         * No limit, as findAll().
+         */
         template <typename ModelT>
         Result<HATN_COMMON_NAMESPACE::pmr::vector<DbObject>> findAllPartitioned(
             Topic topic,
@@ -579,6 +597,7 @@ class HATN_DB_EXPORT Client : public common::WithID
             if (m_open)
             {
                 auto query=makeQuery(oidIdx(),query::where_partitioned(oidPartitionIdx(),object::_id,query::gte,query::First,order),topic);
+                query.setLimit(0);
                 ModelIndexQuery q{query,model->model.indexId(query.indexT())};
 
                 return doFind(*model->info,q);
