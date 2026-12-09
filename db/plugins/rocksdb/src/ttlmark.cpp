@@ -18,6 +18,7 @@
 #include <boost/endian/conversion.hpp>
 
 #include <hatn/common/datetime.h>
+#include <hatn/common/clockoffset.h>
 
 #include <hatn/db/plugins/rocksdb/ttlmark.h>
 
@@ -39,14 +40,15 @@ uint32_t TtlMark::currentTimepoint() noexcept
 
 uint32_t TtlMark::nowTimepoint() noexcept
 {
-    return static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count());
+    // corrected UTC: the expiry is made of DateTime fields of objects (server times, DateTime::current*), see hatn/common/clockoffset.h
+    return static_cast<uint32_t>(common::correctedNowMs()/1000);
 }
 
 //---------------------------------------------------------------
 
 uint32_t TtlMark::refreshCurrentTimepoint()
 {
-    CurrentTimepoint=static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count());
+    CurrentTimepoint=static_cast<uint32_t>(common::correctedNowMs()/1000);
     return CurrentTimepoint;
 }
 

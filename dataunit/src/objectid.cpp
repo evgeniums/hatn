@@ -19,6 +19,7 @@
 #endif
 
 #include <hatn/common/random.h>
+#include <hatn/common/clockoffset.h>
 
 #include <hatn/dataunit/objectid.h>
 
@@ -30,13 +31,19 @@ void ObjectId::generate()
 {
     static std::atomic<uint64_t> lastMs{0};
     static std::atomic<uint32_t> seq{1};
-    static auto startupTimepoint=common::DateTime::millisecondsSinceEpoch();
-    static auto startupSteadyClock=std::chrono::steady_clock::now();
+    // The time follows the steady clock, so that changes of the OS clock do not move the ids (commit 4ea38f92). It is
+    // anchored to the corrected time of the application (hatn/common/clockoffset.h) and anchored anew whenever the
+    // offset of the OS clock from the server clock is measured, otherwise ids would stay in the frame of a wrong
+    // device clock for the whole run.
+    int64_t now=common::steadyCorrectedNowMs();
 
-    auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - startupSteadyClock).count();
-
-    m_timepoint=startupTimepoint+elapsedMs;
+    // ids never go back, even if a correction moved the time backwards: the order of new ids is the order of creation
     auto prevMs=lastMs.load();
+    if (now<static_cast<int64_t>(prevMs))
+    {
+        now=static_cast<int64_t>(prevMs);
+    }
+    m_timepoint=static_cast<uint64_t>(now);
     auto prevSeq=seq.load();
     bool restartSeq{false};
 

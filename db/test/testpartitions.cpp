@@ -13,6 +13,7 @@
 
 /****************************************************************************/
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 
@@ -709,6 +710,61 @@ BOOST_AUTO_TEST_CASE(Crud)
     BOOST_TEST_CONTEXT("modelExplicit2()"){
         run(modelExplicit2(),explicit_p::type{},explicit_p::pf1,pf1Idx2(),partitionPf1Idx1(),dateFromDate,false);
     }
+}
+
+// findAllPartitioned() has no limit: every object of every partition, past the default limit of 100.
+// Its query carries a partitions query, and indexKeys() used to stop after the first partition when the limit is 0.
+BOOST_AUTO_TEST_CASE(FindAllPartitionedPastTheDefaultLimit)
+{
+    init();
+
+    auto s1=initSchema(modelImplicit1());
+    std::vector<ModelInfo> modelInfos{*(modelImplicit1()->info)};
+    std::vector<common::Date> dates{{2024,1,15},{2024,2,15},{2024,3,15}};
+    const size_t objectsPerPartition=50;
+
+    auto handler=[&](std::shared_ptr<DbPlugin>, std::shared_ptr<Client> client)
+    {
+        setSchemaToClient(client,s1);
+        Topic topic1{"topic1"};
+
+        auto ec=client->addDatePartitions(modelInfos,dates.back(),dates.front());
+        BOOST_REQUIRE(!ec);
+
+        std::vector<ObjectId> created;
+        for (size_t i=0;i<dates.size()*objectsPerPartition;i++)
+        {
+            auto partition=i%dates.size();
+
+            auto o=makeInitObject<implicit_p::type>();
+            o.setFieldValue(base_fields::df2,static_cast<uint32_t>(i));
+            o.setFieldValue(base_fields::df3,fmt::format("value_{:04d}",i));
+            common::DateTime dt{dates[partition],common::Time{1,1,1}};
+            auto oid=o.fieldValue(object::_id);
+            oid.setDateTime(dt);
+            o.setFieldValue(object::_id,oid);
+            o.setFieldValue(object::created_at,dt);
+            o.setFieldValue(object::updated_at,dt);
+            ec=client->create(topic1,modelImplicit1(),&o);
+            BOOST_REQUIRE(!ec);
+            created.push_back(o.fieldValue(object::_id));
+        }
+        BOOST_REQUIRE_GT(created.size(),IndexQuery::defaultLimit());
+
+        auto r=client->findAllPartitioned(topic1,modelImplicit1());
+        BOOST_REQUIRE(!r);
+        BOOST_REQUIRE_EQUAL(r->size(),created.size());
+
+        std::vector<ObjectId> found;
+        for (size_t i=0;i<r->size();i++)
+        {
+            found.push_back(r->at(i).unit<implicit_p::type>()->fieldValue(object::_id));
+        }
+        std::sort(created.begin(),created.end());
+        std::sort(found.begin(),found.end());
+        BOOST_CHECK(found==created);
+    };
+    PrepareDbAndRun::eachPlugin(handler,"simple1.jsonc");
 }
 
 BOOST_AUTO_TEST_SUITE_END()

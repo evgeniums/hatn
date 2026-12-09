@@ -14,8 +14,11 @@
   *
   */
 
+#include <hatn/common/clockoffset.h>
+
 #include <hatn/dataunit/syntax.h>
 
+#include <hatn/clientapp/eventdispatcher.h>
 #include <hatn/clientapp/methodsyncdatetime.h>
 #include <hatn/clientapp/systemservice.h>
 
@@ -41,12 +44,31 @@ void MethodSyncDateTime::exec(
 
     auto msg=request.message.as<sync_datetime::managed>();
 
-    HATN_CTX_DEBUG_RECORDS(1,"date time updated",{"utc",msg->fieldValue(sync_datetime::utc)},{"local_tz_offset",msg->fieldValue(sync_datetime::local_tz_offset)})
+    const auto& utc=msg->fieldValue(sync_datetime::utc);
+    const auto utcMs=utc.isNull()?int64_t{0}:utc.toEpochMs();
+    const auto tzOffset=msg->fieldValue(sync_datetime::local_tz_offset);
 
-    std::ignore=msg;
-    std::ignore=ctx;
-    std::ignore=env;
-    //! @todo critical: implement datetime correction and publish event
+    // what the platform reads from its clock against what this process reads from the same clock: a difference
+    // means that the clock moved after the platform took its reading, or that the platform sent a wrong time
+    HATN_CTX_DEBUG_RECORDS(1,"date time updated",
+                           {"utc",utc.isNull()?std::string{}:utc.toIsoString()},
+                           {"local_tz_offset",tzOffset},
+                           {"os_clock_diff_ms",utcMs==0?int64_t{0}:utcMs-common::rawSystemNowMs()})
+
+    // The correction of the clock needs a trusted time source (a server), which this library does not know, so the
+    // report goes to whoever has one: the application subscribes to the event. The offset is not answered here, it
+    // is published by the application when it changes.
+    auto app=clientApp(env,ctx);
+    if (app!=nullptr)
+    {
+        auto event=std::make_shared<Event>();
+        event->category=EventCategory;
+        event->event=EventChanged;
+        event->parameters[ParameterUtcMs]=std::to_string(utcMs);
+        event->parameters[ParameterLocalTzOffset]=std::to_string(tzOffset);
+        app->eventDispatcher().publish(env,ctx,event);
+    }
+
     callback(Error{},Response{});
 }
 
