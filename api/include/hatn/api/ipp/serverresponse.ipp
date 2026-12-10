@@ -85,7 +85,9 @@ void Response<EnvT,RequestUnitT>::setStatus(protocol::ResponseStatus status, con
                 errorUnit->setFieldValue(protocol::response_error_message::retry_after,apiError->retryAfter());
             }
         }
-        auto data=apiError->data();
+        // data() is an EmbeddedSharedPtr, which with hatn's own (mempool) pointers is a plain holder
+        // with no bool test, so take it as a SharedPtr (the same type with std pointers).
+        common::SharedPtr<common::ByteArrayManaged> data{apiError->data()};
         if (data)
         {
             errorUnit->field(protocol::response_error_message::data).set(std::move(data));
