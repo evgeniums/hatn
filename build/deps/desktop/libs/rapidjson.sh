@@ -3,7 +3,9 @@ export lib_name=rapidjson
 export folder=$src_dir/$lib_name
 export repo_path=https://github.com/Tencent/$lib_name
 
+export git_ref=$rapidjson_ref
 source $scripts_root/scripts/clonegit.sh
+unset git_ref
 
 cd $folder
 patch_file=$scripts_root/libs/rapidjson.patch

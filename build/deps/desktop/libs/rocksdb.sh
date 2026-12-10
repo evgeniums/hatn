@@ -3,7 +3,9 @@ export lib_name=rocksdb
 export folder=$src_dir/$lib_name
 export repo_path=https://github.com/facebook/$lib_name
 
+export git_ref=v$rocksdb_version
 source $scripts_root/scripts/clonegit.sh
+unset git_ref
 
 cd $lib_build_dir
 

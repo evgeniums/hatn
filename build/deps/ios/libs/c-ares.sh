@@ -3,8 +3,9 @@ export lib_name=c-ares
 export folder=$src_dir/$lib_name
 export repo_path=https://github.com/c-ares/$lib_name
 
-export git_extra_args="--depth 1 --branch v$cares_version --single-branch"
+export git_ref=v$cares_version
 source $scripts_root/../desktop/scripts/clonegit.sh
+unset git_ref
 
 echo "folder=$folder"
 echo "lib_build_dir=$lib_build_dir"
