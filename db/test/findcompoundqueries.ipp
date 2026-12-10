@@ -42,7 +42,10 @@ struct compoundExtSetterT
 };
 using ExtSetter=compoundExtSetterT;
 std::string queryExtVal{"comp_03"};
-constexpr auto FirstLastNotFound=hana::true_c;
+// "field == First/Last" and "ext1 == comp_03": the object with the smallest/largest field value and ext1 comp_03
+// exists, so it is found. Zero rows was an artifact of gluing scalar fields into one key prefix in nextKeyField(),
+// which is disabled.
+constexpr auto FirstLastNotFound=hana::false_c;
 
 template <bool NeqT=false>
 struct eqQueryGenT
