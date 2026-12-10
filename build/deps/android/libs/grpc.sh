@@ -3,14 +3,14 @@ export lib_name=grpc
 export folder=$src_dir/$lib_name
 export repo_path=https://github.com/$lib_name/$lib_name
 
-#export git_extra_args="-b v$grpc_version --depth 1 --shallow-submodules"
-#source $scripts_root/../desktop/scripts/clonegit.sh
-
-##export lib_build_dir=$build_dir/$lib_name
-#if [ -d "$lib_build_dir" ]; then
-#    rm -rf $lib_build_dir
-#fi
-#mkdir -p $lib_build_dir
+# Pinned tag; its submodules are fetched shallow. clonegit.sh also makes the per-toolchain
+# $lib_build_dir that the build below runs in.
+export git_ref=v$grpc_version
+export git_submodule_args="--depth 1"
+export build_dir=$toolchain_build_path
+source $scripts_root/../desktop/scripts/clonegit.sh
+unset git_ref
+unset git_submodule_args
 
 cd $lib_build_dir
 

@@ -20,6 +20,14 @@ then
     patch -p0 -N -l < $scripts_root/libs/boost_asio_config_errno.patch
 fi
 
+# Boost.System is header-only, and 1.89 removed its stub library, so b2 rejects --with-system there
+# ("wrong library name 'system'"). Request it only from older versions.
+boost_system_option=""
+IFS=. read -r boost_major boost_minor boost_patch <<< "$boost_version"
+if (( boost_major == 1 && boost_minor < 89 )); then
+    boost_system_option="--with-system"
+fi
+
 ./bootstrap.sh $compiler
 ./b2 toolset=$compiler \
     --with-date_time \
@@ -30,7 +38,7 @@ fi
     --with-program_options \
     --with-random \
     --with-regex \
-    --with-system \
+    $boost_system_option \
     --with-test \
     --with-thread \
     --with-timer \

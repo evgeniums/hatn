@@ -30,6 +30,7 @@
 
 #include <hatn/dataunit/ipp/syntax.ipp>
 #include <hatn/dataunit/ipp/wirebuf.ipp>
+#include <hatn/dataunit/ipp/objectid.ipp>
 
 #define HATN_SAVE_TEST_FILES
 

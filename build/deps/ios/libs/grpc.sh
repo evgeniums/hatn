@@ -3,8 +3,12 @@ export lib_name=grpc
 export folder=$src_dir/$lib_name
 export repo_path=https://github.com/$lib_name/$lib_name
 
-export git_extra_args="-b v$grpc_version --depth 1 --shallow-submodules"
+# Pinned tag; its submodules are fetched shallow.
+export git_ref=v$grpc_version
+export git_submodule_args="--depth 1"
 source $scripts_root/../desktop/scripts/clonegit.sh
+unset git_ref
+unset git_submodule_args
 
 #export lib_build_dir=$build_dir/$lib_name
 #if [ -d "$lib_build_dir" ]; then

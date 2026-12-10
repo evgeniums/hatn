@@ -715,21 +715,22 @@ Result<size_t> ModelTopics::reconcile(
 
         const auto& readOpts=handler.p()->readOptions;
 
-        // The key of an object is [version][topic][separator][model id][separator][object id]: the objects of a topic are together,
-        // and the scan jumps from a topic to the next one, so it does not read the objects of the topics that are fine.
+        // The key of an object is [topic][separator][model id][separator][object id] (Keys::objectKeySolid(): the version byte
+        // of makeObjectKeyValue() is only in the index values). The objects of a topic are together, and the scan jumps from a
+        // topic to the next one, so it does not read the objects of the topics that are fine. Internal keys, such as the
+        // registry itself, start with InternalPrefixC (0xFF) and sort after all objects.
         std::unique_ptr<ROCKSDB_NAMESPACE::Iterator> it{handler.p()->db->NewIterator(readOpts,objectsCf)};
-        std::string seekKey(1,Keys::ObjectIndexVersion);
-        it->Seek(ROCKSDB_NAMESPACE::Slice{seekKey});
+        it->SeekToFirst();
         while (it->Valid())
         {
             auto key=it->key();
-            if (key.size()<2 || key[0]!=Keys::ObjectIndexVersion)
+            if (key.empty() || key[0]==InternalPrefixC)
             {
                 // the keys of the objects are over
                 break;
             }
-            const char* topicBegin=key.data()+1;
-            const char* topicEnd=static_cast<const char*>(memchr(topicBegin,SeparatorCharC,key.size()-1));
+            const char* topicBegin=key.data();
+            const char* topicEnd=static_cast<const char*>(memchr(topicBegin,SeparatorCharC,key.size()));
             if (topicEnd==nullptr)
             {
                 it->Next();
@@ -738,8 +739,7 @@ Result<size_t> ModelTopics::reconcile(
             const std::string topic{topicBegin,static_cast<size_t>(topicEnd-topicBegin)};
 
             // the first key after all keys of this topic
-            std::string nextTopicKey(1,Keys::ObjectIndexVersion);
-            nextTopicKey.append(topic);
+            std::string nextTopicKey{topic};
             nextTopicKey.push_back(SeparatorCharPlusC);
 
             if (!topic.empty())
@@ -764,8 +764,7 @@ Result<size_t> ModelTopics::reconcile(
                 if (!listed)
                 {
                     // the objects of this model in this topic
-                    std::string from(1,Keys::ObjectIndexVersion);
-                    from.append(topic);
+                    std::string from{topic};
                     from.push_back(SeparatorCharC);
                     from.append(modelId);
                     from.push_back(SeparatorCharC);

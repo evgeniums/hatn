@@ -74,9 +74,9 @@ TcpStream::TcpStream(
 TcpStreamTraits::TcpStreamTraits(TcpStream *stream):
     WithSocket<TcpSocket>(stream->thread()->asioContextRef()),
     m_stream(stream),
-    m_timeoutTimer(stream->thread())
+    m_timeoutTimer(common::makeShared<common::AsioDeadlineTimer>(stream->thread()))
 {
-    m_timeoutTimer.setSingleShot(true);
+    m_timeoutTimer->setSingleShot(true);
 }
 
 //---------------------------------------------------------------
@@ -167,7 +167,7 @@ void TcpStreamTraits::close(const std::function<void (const Error &)> &callback,
 
 void TcpStreamTraits::startTimeoutTimer()
 {
-    m_timeoutTimer.start(
+    m_timeoutTimer->start(
         [this,wptr{ctxWeakPtr()}](TimerTypes::Status status)
         {
             auto ctx=wptr.lock();
@@ -263,7 +263,7 @@ void TcpStreamTraits::prepare(
     // start connection timer
     if (m_stream->connectTimeout()!=0)
     {
-        m_timeoutTimer.setPeriodUs(m_stream->connectTimeout()*1000*1000);
+        m_timeoutTimer->setPeriodUs(m_stream->connectTimeout()*1000*1000);
         startTimeoutTimer();
     }
 
@@ -284,19 +284,19 @@ void TcpStreamTraits::prepare(
 
                                 if (bec.value()==boost::system::errc::operation_canceled)
                                 {
-                                    if (!m_timeoutTimer.isRunning())
+                                    if (!m_timeoutTimer->isRunning())
                                     {
                                         ec=common::chainErrors(commonError(CommonError::TIMEOUT),networkError(NetworkError::CONNECT_FAILED));
                                     }
                                     else
                                     {
-                                        m_timeoutTimer.cancel();
+                                        m_timeoutTimer->cancel();
                                     }
                                 }
                                 else
                                 {
                                     ec=common::chainErrors(makeBoostError(bec),networkError(NetworkError::CONNECT_FAILED));
-                                    m_timeoutTimer.cancel();
+                                    m_timeoutTimer->cancel();
                                 }
 
                                 HATN_CTX_LOG_DEBUG_ERROR(DoneDebugVerbosity,ec,"failed to connect to server",HatnAsioLog);
@@ -317,7 +317,7 @@ void TcpStreamTraits::prepare(
                                 return;
                             }
 
-                            m_timeoutTimer.cancel();
+                            m_timeoutTimer->cancel();
 
                             m_stream->updateEndpoints();
                             if (!bind)

@@ -2,10 +2,10 @@ export lib_name=sentry-native
 
 export folder=$src_dir/$lib_name
 export repo_path=https://github.com/getsentry/sentry-native
-# Clone the pinned tag as a shallow copy
-export git_extra_args="--branch $sentry_version --depth 1"
-
+# Pinned tag
+export git_ref=$sentry_version
 source $scripts_root/../desktop/scripts/clonegit.sh
+unset git_ref
 
 cd $lib_build_dir
 
@@ -34,4 +34,3 @@ cmake -G "Unix Makefiles" \
 
 make -j$build_workers install
 
-unset git_extra_args

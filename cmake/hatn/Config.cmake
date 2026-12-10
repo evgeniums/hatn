@@ -210,6 +210,12 @@ ELSE (BOOST_STATIC)
     SET(HATN_COMPILE_DEFINITIONS ${HATN_COMPILE_DEFINITIONS} -DBOOST_ALL_DYN_LINK)
 ENDIF (BOOST_STATIC)
 
+# Asio 1.91+ (Boost 1.91) picks the internal slim_mutex of its services (kqueue/epoll reactor, strand service) by the
+# C++ standard: an atomic-wait mutex in C++20, a pthread mutex in C++17. hatn targets mix C++17 and C++20, and those
+# header-only services are created through weak symbols, so the process uses one library's layout and the others read
+# the object with theirs (crash in kqueue_reactor::allocate_descriptor_state). Keep one layout for every target.
+SET(HATN_COMPILE_DEFINITIONS ${HATN_COMPILE_DEFINITIONS} -DBOOST_ASIO_DISABLE_STD_ATOMIC_WAIT)
+
 IF (NOT PYTHON_EXE)
     IF (NOT "$ENV{PYTHON_EXE}" STREQUAL "")
         MESSAGE(STATUS "Using python from environment: $ENV{PYTHON_EXE}")

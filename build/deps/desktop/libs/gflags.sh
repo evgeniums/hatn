@@ -3,7 +3,9 @@ export lib_name=gflags
 export folder=$src_dir/$lib_name
 export repo_path=https://github.com/gflags/$lib_name
 
+export git_ref=v$gflags_version
 source $scripts_root/scripts/clonegit.sh
+unset git_ref
 
 cd $lib_build_dir
 

@@ -3,7 +3,9 @@ export lib_name=lz4
 export folder=$src_dir/$lib_name
 export repo_path=https://github.com/lz4//$lib_name
 
+export git_ref=v$lz4_version
 source $scripts_root/../desktop/scripts/clonegit.sh
+unset git_ref
 
 cd $lib_build_dir
 echo "Build dir=$build_dir"

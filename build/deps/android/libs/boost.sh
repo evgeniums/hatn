@@ -48,6 +48,14 @@ using clang : $jamplatform
 ;
 EOF
 
+# Boost.System is header-only, and 1.89 removed its stub library, so b2 rejects --with-system there
+# ("wrong library name 'system'"). Request it only from older versions.
+boost_system_option=""
+IFS=. read -r boost_major boost_minor boost_patch <<< "$boost_version"
+if (( boost_major == 1 && boost_minor < 89 )); then
+    boost_system_option="--with-system"
+fi
+
 ./bootstrap.sh $toolset
 
 ./b2 -j$build_workers \
@@ -59,7 +67,7 @@ EOF
     --with-program_options \
     --with-random \
     --with-regex \
-    --with-system \
+    $boost_system_option \
     --with-test \
     --with-thread \
     --with-timer \

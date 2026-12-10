@@ -3,7 +3,9 @@ export lib_name=utf8proc
 export folder=$src_dir/$lib_name
 export repo_path=https://github.com/JuliaStrings/$lib_name
 
+export git_ref=v$utf8proc_version
 source $scripts_root/../desktop/scripts/clonegit.sh
+unset git_ref
 
 cd $lib_build_dir
 
