@@ -302,7 +302,7 @@ BOOST_AUTO_TEST_CASE(TestStreamLogger)
     auto ctx=makeTaskContext<Context>();
 
     auto& logCtx=ctx->get<Context>();
-    logCtx.mainCtx().setTz(DateTime::localTz());
+    logCtx.mainCtx().setTimezone(DateTime::localTimezone());
 
     ctx->beforeThreadProcessing();
 
@@ -384,7 +384,7 @@ BOOST_AUTO_TEST_CASE(TestDebugVerbosity)
     auto ctx=makeTaskContext<Context>();
 
     auto& logCtx=ctx->get<Context>();
-    logCtx.mainCtx().setTz(DateTime::localTz());
+    logCtx.mainCtx().setTimezone(DateTime::localTimezone());
 
     ctx->beforeThreadProcessing();
 
@@ -725,7 +725,7 @@ BOOST_AUTO_TEST_CASE(ConcurrentFormatAndScopeMutation)
 {
     auto ctx=makeTaskContext<Context>();
     auto& logCtx=ctx->get<Context>();
-    logCtx.mainCtx().setTz(DateTime::localTz());
+    logCtx.mainCtx().setTimezone(DateTime::localTimezone());
 
     std::atomic<bool> stop{false};
 

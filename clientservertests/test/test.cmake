@@ -33,7 +33,7 @@ FUNCTION(TestClientServerTests)
 
 ENDFUNCTION(TestClientServerTests)
 
-ADD_CUSTOM_TARGET(clientservertest-src SOURCES ${TEST_HEADERS} ${TEST_SOURCES} ${SOURCES})
+ADD_CUSTOM_TARGET(clientservertests-src SOURCES ${TEST_HEADERS} ${TEST_SOURCES} ${SOURCES})
 
 SET (TEST_JSON
     ${CLIENTSERVERTESTS_TEST_SRC}/assets/hssauthclient.jsonc
@@ -42,4 +42,4 @@ SET (TEST_JSON
     ${CLIENTSERVERTESTS_TEST_SRC}/assets/hssauthserver-sess-exp.jsonc
 )
 
-ADD_CUSTOM_TARGET(clientservertest-json SOURCES ${TEST_JSON})
+ADD_CUSTOM_TARGET(clientservertests-json SOURCES ${TEST_JSON})
