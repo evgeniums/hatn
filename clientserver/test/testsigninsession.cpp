@@ -42,9 +42,9 @@
 #include <hatn/api/autherror.h>
 #include <hatn/api/service.h>
 #include <hatn/api/method.h>
+#include <hatn/api/message.h>
 #include <hatn/api/priority.h>
 #include <hatn/api/client/clientresponse.h>
-#include <hatn/api/client/defaulttraits.h>
 
 #include <hatn/clientserver/clientservererror.h>
 #include <hatn/clientserver/auth/authprotocol.h>
@@ -223,7 +223,8 @@ class FakeClient
 {
     public:
 
-        using MessageType=hclient::DefaultClientTraits::MessageType;
+        // as the gRPC client sends it: the content alone, not a field of a native request
+        using MessageType=hapi::Message<hana::false_,du::WireData>;
 
         // what the server does
         uint32_t version=AUTH_PROTOCOL_HATN_SHARED_SECRET_VERSION2;
