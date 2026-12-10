@@ -31,7 +31,33 @@ else
 fi
 
 cd $lib_build_dir
+
+# build-libssl.sh downloads the OpenSSL tarball into the folder it runs in unless it is already
+# there, and clonegit.sh empties that folder on every run. Keep the tarball (and its signature,
+# when one was downloaded) in $downloads_dir and hand it back to the script each time. A tarball
+# that does not pass gzip -t (an interrupted download) is neither used nor kept.
+openssl_archive=openssl-$openssl_version.tar.gz
+if [ -f "$downloads_dir/$openssl_archive" ]; then
+    if gzip -t "$downloads_dir/$openssl_archive" 2>/dev/null; then
+        cp "$downloads_dir/$openssl_archive" .
+        if [ -f "$downloads_dir/$openssl_archive.asc" ]; then
+            cp "$downloads_dir/$openssl_archive.asc" .
+        fi
+    else
+        echo "$downloads_dir/$openssl_archive is broken, removing it"
+        rm -f "$downloads_dir/$openssl_archive" "$downloads_dir/$openssl_archive.asc"
+    fi
+fi
+
 $folder/build-libssl.sh --targets="$target" --version=$openssl_version
+
+if [ ! -f "$downloads_dir/$openssl_archive" ] && [ -f "$openssl_archive" ] && gzip -t "$openssl_archive" 2>/dev/null; then
+    cp "$openssl_archive" "$downloads_dir/"
+    if [ -f "$openssl_archive.asc" ]; then
+        cp "$openssl_archive.asc" "$downloads_dir/"
+    fi
+fi
+unset openssl_archive
 
 unset CONFIG_OPTIONS
 unset CFLAGS

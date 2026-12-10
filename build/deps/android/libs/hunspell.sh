@@ -2,10 +2,12 @@ export lib_name=hunspell
 
 export folder=$src_dir/$lib_name
 export repo_path=https://github.com/hunspell/hunspell
-export git_extra_args="-b v$hunspell_version --depth 1"
+# Pinned tag
+export git_ref=v$hunspell_version
 
 export build_dir=$toolchain_build_path
 source $scripts_root/../desktop/scripts/clonegit.sh
+unset git_ref
 
 # Same CMake shim the desktop script copies in -- hunspell ships no CMake build of its own, see
 # build/deps/desktop/libs/hunspell-CMakeLists.txt's own header comment.
