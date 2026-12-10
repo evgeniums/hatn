@@ -186,6 +186,21 @@ FUNCTION(ADD_HATN_CTESTS MODULE_NAME)
 
                 FILE(READ "${SOURCE_FILE_NAME}" SOURCE_FILE_CONTENTS)
 
+                # A test source marked with a "// HATN_TEST_MANUAL" line needs something the automatic run does not
+                # provide, such as a server started by hand. Its tests get the label MANUAL instead of ALL/SUITE/CASE:
+                # "ctest -L ALL" (run-tests) skips them, "ctest -L MANUAL" runs them. The executable is still built.
+                STRING(FIND "${SOURCE_FILE_CONTENTS}" "\n// HATN_TEST_MANUAL" MANUAL_TEST_POS)
+                IF (MANUAL_TEST_POS EQUAL -1)
+                    SET(LABEL_ALL "ALL")
+                    SET(LABEL_SUITE "SUITE")
+                    SET(LABEL_CASE "CASE")
+                ELSE()
+                    MESSAGE(STATUS "Tests in ${SOURCE_FILE_NAME} are manual, label MANUAL")
+                    SET(LABEL_ALL "MANUAL")
+                    SET(LABEL_SUITE "MANUAL")
+                    SET(LABEL_CASE "MANUAL")
+                ENDIF()
+
                 STRING(REGEX MATCH "BOOST_AUTO_TEST_SUITE\\( *([A-Za-z_0-9]+) *[\\),]" FOUND_TEST_SUITE ${SOURCE_FILE_CONTENTS})
 
                 IF (NOT FOUND_TEST_SUITE)
@@ -232,8 +247,8 @@ FUNCTION(ADD_HATN_CTESTS MODULE_NAME)
 				
                                 LINK_HATN_PLUGINS(${TARGET_EXE} ${MODULE_NAME} PRIVATE)
 				
-                                ADD_HATN_CTEST(${SUITE_NAME}-all "ALL" "")
-                                ADD_HATN_CTEST(${SUITE_NAME} "SUITE" --run_test=${SUITE_NAME})
+                                ADD_HATN_CTEST(${SUITE_NAME}-all ${LABEL_ALL} "")
+                                ADD_HATN_CTEST(${SUITE_NAME} ${LABEL_SUITE} --run_test=${SUITE_NAME})
 
                                 IF (NOT MSVC)
                                     TARGET_COMPILE_OPTIONS(${TARGET_EXE} PRIVATE -Wall -Wno-sign-compare)
@@ -263,7 +278,7 @@ FUNCTION(ADD_HATN_CTESTS MODULE_NAME)
 				IF (${FOUND_IDX} EQUAL -1)
 					MESSAGE(STATUS "Adding test ${SUITE_NAME}/${TEST_CASE}")
 					LIST (APPEND TEST_CASES ${TEST_CASE})
-                                        ADD_HATN_CTEST(${SUITE_NAME}/${TEST_CASE} "CASE" --run_test=${SUITE_NAME}/${TEST_CASE})
+                                        ADD_HATN_CTEST(${SUITE_NAME}/${TEST_CASE} ${LABEL_CASE} --run_test=${SUITE_NAME}/${TEST_CASE})
 				ENDIF()				
 			ENDFOREACH()
 		ENDIF()

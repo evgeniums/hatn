@@ -15,6 +15,12 @@
 
 /****************************************************************************/
 
+// HATN_TEST_MANUAL
+// Not an automatic test: it checks that hatn dataunits match Go protobuf messages, against the evgo gRPC test
+// server, which must be running on 127.0.0.1:25273. Start it from evgo (it serves for 300 seconds):
+//     go test -v -count 1 -p 1 -run TestInitServer ./test/grpc_api_test/...
+// then run grpcclienttestgrpc, or "ctest -L MANUAL". "ctest -L ALL" skips it (see ADD_HATN_CTESTS).
+
 #include <boost/test/unit_test.hpp>
 
 #include "hatn_test_config.h"
