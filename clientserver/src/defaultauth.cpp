@@ -24,7 +24,9 @@ HATN_CLIENT_SERVER_NAMESPACE_BEGIN
 const api::Service& DefaultAuthService::instance()
 {
     static api::Service inst{AuthServiceName,AuthServiceVersion};
-    inst.setPackage(AuthServicePackage);
+    // set once: sessions are made on different threads and copy the instance
+    static const bool packageSet=(inst.setPackage(AuthServicePackage),true);
+    std::ignore=packageSet;
     return inst;
 }
 
