@@ -353,7 +353,7 @@ BOOST_FIXTURE_TEST_CASE(Echo,TestEnv)
     session.setSerializedHeaderNeeded(false);
 
     auto serviceClient=makeShared<client::ServiceClient<ClientWithAuthCtxType,ClientWithAuthType>>("Status",clientWithAuth);
-    serviceClient->setPackage("generic_api");
+    serviceClient->setPackage("evgo");
 
     clientThread->start();
 
