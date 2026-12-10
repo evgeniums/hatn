@@ -125,8 +125,14 @@ void ClientSessionTraits<AuthProtocols...>::refresh(common::SharedPtr<ContextT> 
         {
             req->setFieldValue(auth_negotiate_request::topic,topic());
 
-            //! @todo fill protocols and session_auth
+            //! @todo fill session_auth
         }
+        hana::for_each(this->contexts(),
+                       [&req](const auto& protocol)
+                       {
+                           protocol.fillNegotiateProtocols(*req);
+                       }
+        );
 
         // define request callback
         auto reqCb=[sessionCtx=std::move(sessionCtx),invokeAuth=std::move(invokeAuth),client,callback=std::move(callback)](auto ctx, const Error& ec, api::client::Response response) mutable
@@ -195,6 +201,30 @@ void ClientSessionTraits<AuthProtocols...>::refresh(common::SharedPtr<ContextT> 
 
         HATN_CTX_DEBUG_RECORDS(10,"negotiaion response",{"response",negotiateResp->toString(true)})
 
+        // check that the protocol chosen by the server can be run: nothing else would call the callback
+        const auto& protoField=negotiateResp->field(auth_negotiate_response::protocol);
+        auto selector=[&protoField](const auto& authProto)
+        {
+            return authProto.acceptsProtocol(
+                protoField.field(api::auth_protocol::protocol).value(),
+                protoField.field(api::auth_protocol::version).value()
+            );
+        };
+        bool accepted=false;
+        hana::for_each(this->contexts(),
+                       [&accepted,&selector](const auto& authProto)
+                       {
+                           accepted=accepted || selector(authProto);
+                       }
+        );
+        if (!accepted)
+        {
+            auto ec=api::makeApiError(api::ApiAuthError::AUTH_NEGOTIATION_FAILED,api::ApiAuthErrorCategory::getCategory());
+            HATN_CTX_ERROR(ec,"server chose an unsupported auth protocol")
+            callback(std::move(ctx),ec);
+            return;
+        }
+
         // define invoke cb
         auto invokeCb=[handleTokens=std::move(handleTokens),callback=std::move(callback),sessionCtx=std::move(sessionCtx)](auto ctx,const Error& ec, api::client::Response authResponse) mutable
         {
@@ -210,11 +240,6 @@ void ClientSessionTraits<AuthProtocols...>::refresh(common::SharedPtr<ContextT> 
         };
 
         // invoke negotiated auth protocol
-        const auto& protoField=negotiateResp->field(auth_negotiate_response::protocol);
-        auto selector=[&protoField](const auto& authProto)
-        {
-            return protoField.field(api::auth_protocol::protocol).value()==authProto.name() && protoField.field(api::auth_protocol::version).value()==authProto.version();
-        };
         auto visitor=[ctx,invokeCb=std::move(invokeCb),client,negotiateResp=std::move(negotiateResp)](auto& authProto)
         {
             authProto.invoke(std::move(ctx),std::move(invokeCb),client,std::move(negotiateResp));

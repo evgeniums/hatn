@@ -13,6 +13,9 @@ SET (HEADERS
     include/hatn/clientserver/auth/defaultauth.h
     include/hatn/clientserver/auth/clientsession.h
     include/hatn/clientserver/auth/clientsessionsharedsecret.h
+    include/hatn/clientserver/auth/authprotocolhss2.h
+    include/hatn/clientserver/auth/hss2.h
+    include/hatn/clientserver/auth/signingenerationstore.h
 
     include/hatn/clientserver/clientwithauth.h
     include/hatn/clientserver/plaintcpclientwithauth.h
@@ -87,6 +90,7 @@ SET (SOURCES
 
     src/clientauthprotocolsharedsecret.cpp
     src/clientsessionsharedsecret.cpp
+    src/hss2.cpp
     src/plaintcpclientwithauth.cpp
 
     src/cachedbmodelsprovider.cpp

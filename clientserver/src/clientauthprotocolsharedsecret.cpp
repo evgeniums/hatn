@@ -14,7 +14,10 @@
 
 #include <hatn/logcontext/contextlogger.h>
 
+#include <hatn/clientserver/auth/authprotocolhss2.h>
 #include <hatn/clientserver/auth/clientauthprotocolsharedsecret.h>
+
+#include <hatn/dataunit/ipp/syntax.ipp>
 
 HATN_CLIENT_SERVER_NAMESPACE_BEGIN
 
@@ -130,6 +133,38 @@ Error ClientAuthProtocolSharedSecretImpl::calculateMAC(
 
     // done
     return OK;
+}
+
+//--------------------------------------------------------------------------
+
+void ClientAuthProtocolSharedSecretImpl::fillNegotiateProtocols(auth_negotiate_request::managed& request) const
+{
+    if (!m_generationStore)
+    {
+        return;
+    }
+
+    // the preferred version goes first
+    for (auto version : {AUTH_PROTOCOL_HATN_SHARED_SECRET_VERSION2,AUTH_PROTOCOL_HATN_SHARED_SECRET_VERSION})
+    {
+        auto& item=request.field(auth_negotiate_request::protocols).appendSharedSubunit();
+        item.mutableValue()->setFieldValue(api::auth_protocol::protocol,AUTH_PROTOCOL_HATN_SHARED_SECRET);
+        item.mutableValue()->setFieldValue(api::auth_protocol::version,version);
+    }
+}
+
+//--------------------------------------------------------------------------
+
+bool ClientAuthProtocolSharedSecretImpl::acceptsProtocol(lib::string_view protocol, uint32_t version) const noexcept
+{
+    if (protocol!=lib::string_view{AUTH_PROTOCOL_HATN_SHARED_SECRET})
+    {
+        return false;
+    }
+
+    return version==AUTH_PROTOCOL_HATN_SHARED_SECRET_VERSION
+           ||
+           (m_generationStore && version==AUTH_PROTOCOL_HATN_SHARED_SECRET_VERSION2);
 }
 
 //--------------------------------------------------------------------------
