@@ -2,10 +2,11 @@ export lib_name=ogg
 
 export folder=$src_dir/$lib_name
 export repo_path=https://github.com/xiph/$lib_name
-# Pinned tag, shallow -- same arrangement sentry.sh uses. clonegit.sh passes $git_extra_args to git clone.
-export git_extra_args="-b v$ogg_version --depth 1"
+# Pinned tag
+export git_ref=v$ogg_version
 
 source $scripts_root/scripts/clonegit.sh
+unset git_ref
 
 cd $lib_build_dir
 
@@ -26,4 +27,3 @@ cmake -G "$cmake_gen_prefix Makefiles" \
 $make_tool -j$build_workers install
 
 # runner.sh sources every lib script in one shell, so do not leak the pin into the next lib's clone.
-unset git_extra_args

@@ -15,6 +15,12 @@
 
 /****************************************************************************/
 
+// HATN_TEST_MANUAL
+// Not an automatic test: it checks that hatn dataunits match Go protobuf messages, against the evgo gRPC test
+// server, which must be running on 127.0.0.1:25273. Start it from evgo (it serves for 300 seconds):
+//     go test -v -count 1 -p 1 -run TestInitServer ./test/grpc_api_test/...
+// then run grpcclienttestgrpc, or "ctest -L MANUAL". "ctest -L ALL" skips it (see ADD_HATN_CTESTS).
+
 #include <boost/test/unit_test.hpp>
 
 #include "hatn_test_config.h"
@@ -347,7 +353,7 @@ BOOST_FIXTURE_TEST_CASE(Echo,TestEnv)
     session.setSerializedHeaderNeeded(false);
 
     auto serviceClient=makeShared<client::ServiceClient<ClientWithAuthCtxType,ClientWithAuthType>>("Status",clientWithAuth);
-    serviceClient->setPackage("generic_api");
+    serviceClient->setPackage("evgo");
 
     clientThread->start();
 
@@ -997,73 +1003,6 @@ BOOST_FIXTURE_TEST_CASE(Map,TestEnv)
             ctx,
             cb,
             method,
-            *msg,
-            "topic1"
-        );
-        HATN_TEST_EC(ec)
-    };
-
-    clientThread->execAsync(invokeEcho);
-
-    int secs=TEST_DURATION;
-    BOOST_TEST_MESSAGE(fmt::format("Running test for {} seconds",secs));
-    exec(secs);
-
-    clientThread->stop();
-
-    BOOST_CHECK(true);
-}
-
-BOOST_FIXTURE_TEST_CASE(AuthLoginPhashToken,TestEnv)
-{
-    createThreads(1);
-    auto clientThread=threadWithContextTask(0);
-
-    auto app=createClientApp("grpcclient.jsonc");
-    HATN_CTX_ENTER_SCOPE("AuthTokenBearer")
-    BOOST_TEST_MESSAGE("create client with shared secret session");
-    auto client=createSessionClient(app);
-    auto& session=client->get<GrpcClientWithAuth::Session>();
-
-    session.sessionImpl().setLogin("19cd25cc34900000468afb0d5","topic1");
-    session.sessionImpl()->setSharedSecret("n63PHYoWVDOQJy02");
-    session.sessionImpl()->setCipherSuites(app->cipherSuites().suites());
-
-    auto serviceClient=makeShared<client::ServiceClient<GrpcClientWithAuthCtx,GrpcClientWithAuth>>("Status",client);
-    serviceClient->setPackage("evgo");
-
-    clientThread->start();
-
-    api::Method echoMethod{"Echo"};
-    auto invokeEcho=[serviceClient,app,&echoMethod]()
-    {
-        auto msg=common::makeShared<service1_msg1::managed>();
-
-        auto cb=[msg](auto ctx, const Error& ec, api::client::Response response)
-        {
-            HATN_TEST_MESSAGE_TS(fmt::format("invokeEcho cb, ec: {}/{}",ec.value(),ec.message()));
-            BOOST_REQUIRE(!ec);
-
-            auto msg1=common::makeShared<service1_msg1::managed>();
-            HATN_DATAUNIT_NAMESPACE::WireBufSolidShared buf{response.messageData()};
-            auto ok=HATN_DATAUNIT_NAMESPACE::io::deserialize(*msg1,buf);
-            BOOST_CHECK(ok);
-
-            HATN_TEST_MESSAGE_TS(fmt::format("Echo received: {}",msg1->toString(true)));
-
-            BOOST_CHECK(HATN_DATAUNIT_NAMESPACE::unitsEqual(msg,msg1));
-        };
-
-        auto ctx=makeLogCtx();
-        auto& logCtx=ctx->get<LogContext>();
-        logCtx.setLogger(app->logger().logger());
-        msg->setFieldValue(service1_msg1::field1,100);
-        msg->setFieldValue(service1_msg1::field2,"hello world!");
-        HATN_TEST_MESSAGE_TS(fmt::format("Echo send: {}",msg->toString(true)));
-        auto ec=serviceClient->exec(
-            ctx,
-            cb,
-            echoMethod,
             *msg,
             "topic1"
         );

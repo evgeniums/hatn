@@ -3,10 +3,10 @@ SET lib_name=c-ares
 SET folder=%SRC%\%lib_name%
 SET repo_path=https://github.com/c-ares/%lib_name%
 
+SET GIT_REF=v%CARES_VERSION%
 CALL %SCRIPTS_ROOT%/scripts/clonegit.bat
-
-git checkout v%CARES_VERSION%
 if %errorlevel% neq 0 exit %errorlevel%
+SET GIT_REF=
 
 cd %build_dir%
 

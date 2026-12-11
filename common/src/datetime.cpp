@@ -628,6 +628,7 @@ void DateTime::loadCurrentUtc()
     auto pt=correctedUtcNow();
     m_date=makeDate(pt.date());
     m_time=makeTime(pt);
+    m_tz=0;
 }
 
 //---------------------------------------------------------------
@@ -678,7 +679,7 @@ void DateTime::loadCurrent(int16_t tz)
     m_date=makeDate(utc.date());
     m_time=makeTime(utc);
     m_tz=tz;
-    addHours(tz);
+    addMinutes(tz);
 }
 
 //---------------------------------------------------------------

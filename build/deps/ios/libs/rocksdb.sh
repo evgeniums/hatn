@@ -3,7 +3,9 @@ export lib_name=rocksdb
 export folder=$src_dir/$lib_name
 export repo_path=https://github.com/facebook/$lib_name
 
+export git_ref=v$rocksdb_version
 source $scripts_root/../desktop/scripts/clonegit.sh
+unset git_ref
 
 set GFLAGS_INCLUDE=$root_dir/include
 set GFLAGS_LIB_RELEASE=$root_dir/lib/libgflags.a

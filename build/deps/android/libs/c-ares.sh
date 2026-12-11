@@ -4,9 +4,9 @@ export folder=$src_dir/$lib_name
 export repo_path=https://github.com/c-ares/$lib_name
 
 export build_dir=$toolchain_build_path
-export git_extra_args="--depth 1 --branch v$cares_version --single-branch"
+export git_ref=v$cares_version
 source $scripts_root/../desktop/scripts/clonegit.sh
-unset git_extra_args
+unset git_ref
 
 cd $lib_build_dir
 

@@ -3,7 +3,10 @@ SET lib_name=lz4
 SET folder=%SRC%\%lib_name%
 SET repo_path=https://github.com/lz4/%lib_name%
 
+SET GIT_REF=v%LZ4_VERSION%
 CALL %SCRIPTS_ROOT%/scripts/clonegit.bat
+if %errorlevel% neq 0 exit %errorlevel%
+SET GIT_REF=
 
 cd %build_dir%
 

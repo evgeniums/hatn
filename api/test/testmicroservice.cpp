@@ -135,9 +135,9 @@ auto createClient(ThreadQWithTaskContext* thread)
         );
 
     auto cl=client::makeClientContext<client::ClientContext<ClientType>>(
-                std::move(router),
                 thread
             );
+    cl->get<ClientType>().setRouter(std::move(router));
     return cl;
 }
 
@@ -415,7 +415,12 @@ BOOST_FIXTURE_TEST_CASE(TestExec,TestEnv)
 
     clientThread->start();
 
-    auto invokeTask1=[service1Client]()
+    // exec() keeps a reference to the method until the request is done, so the methods live in the test body
+    Method service1Method1{"service1_method1"};
+    Method service2Method1{"service2_method1"};
+    Method service2Method2{"service2_method2"};
+
+    auto invokeTask1=[service1Client,&service1Method1]()
     {
         auto cb=[](auto ctx, const Error& ec, auto response)
         {
@@ -430,15 +435,16 @@ BOOST_FIXTURE_TEST_CASE(TestExec,TestEnv)
         Message msgData;
         auto ec=msgData.setContent(msg);
         BOOST_CHECK(!ec);
-        service1Client->exec(
+        auto execEc1=service1Client->exec(
             ctx,
             cb,
-            "service1_method1",
+            service1Method1,
             std::move(msgData),
             "topic1"
         );
+        BOOST_CHECK(!execEc1);
     };
-    auto invokeTasks=[service2Client,invokeTask1]()
+    auto invokeTasks=[service2Client,invokeTask1,&service2Method1,&service2Method2]()
     {
         invokeTask1();
 
@@ -457,26 +463,28 @@ BOOST_FIXTURE_TEST_CASE(TestExec,TestEnv)
         service2_msg1::type msg2;
         msg2.setFieldValue(service2_msg1::field2,200);
         msg2.setFieldValue(service2_msg1::field1,"Hi!");
-        service2Client->exec(
+        auto execEc2=service2Client->exec(
             ctx2,
             cb2,
-            "service2_method1",
+            service2Method1,
             msg2,
             "topic1"
             );
+        BOOST_CHECK(!execEc2);
 
         auto ctx3=makeLogCtx();
         service2_msg2::type msg3;
         msg3.setFieldValue(service2_msg2::f1,300);
         msg3.setFieldValue(service2_msg2::f2,"It is service2_msg2::f2");
         msg3.setFieldValue(service2_msg2::f3,"It is service2_msg2::f3");
-        service2Client->exec(
+        auto execEc3=service2Client->exec(
             ctx3,
             cb3,
-            "service2_method2",
+            service2Method2,
             msg3,
             "topic1"
             );
+        BOOST_CHECK(!execEc3);
     };
 
     clientThread->execAsync(invokeTasks);

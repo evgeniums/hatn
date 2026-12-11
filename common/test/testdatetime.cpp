@@ -1,3 +1,5 @@
+#include <cstdlib>
+
 #include <boost/test/unit_test.hpp>
 
 #include <hatn/common/datetime.h>
@@ -760,7 +762,7 @@ BOOST_AUTO_TEST_CASE(TestDateTimeMidnight)
 
     // ctor
     DateTime dt6;
-    BOOST_CHECK_NO_THROW(dt6=DateTime{Date{2026,10,20},Time{},0});
+    BOOST_CHECK_NO_THROW((dt6=DateTime{Date{2026,10,20},Time{},0}));
     BOOST_CHECK(dt6.isValid());
     BOOST_CHECK(dt6==dt1);
 
@@ -1063,6 +1065,49 @@ BOOST_AUTO_TEST_CASE(TestDateRange)
     BOOST_CHECK(r2.contains(bdt));
     edt.addHours(5);
     BOOST_CHECK(!r2.contains(edt));
+}
+
+BOOST_AUTO_TEST_CASE(TestLoadCurrentTimezone)
+{
+    // loadCurrent(tz) must give the same moment and zone as current(tz): the zone is in minutes.
+    // The two read the clock separately, so allow a second between them.
+    const int16_t zones[]={0,60,-300,330};
+    for (int16_t tz : zones)
+    {
+        BOOST_TEST_CONTEXT("tz=" << tz)
+        {
+            auto expected=DateTime::current(tz);
+            auto utc=DateTime::currentUtc();
+            DateTime dt;
+            dt.loadCurrent(tz);
+
+            BOOST_CHECK(dt.isValid());
+            BOOST_CHECK_EQUAL(dt.timezone(),tz);
+            BOOST_CHECK_EQUAL(expected.timezone(),tz);
+            BOOST_CHECK_LE(std::abs(dt.diffMilliseconds(expected)),1000);
+            BOOST_CHECK_LE(std::abs(dt.diffMilliseconds(utc)),1000);
+        }
+    }
+}
+
+BOOST_AUTO_TEST_CASE(TestLoadCurrentUtcResetsTimezone)
+{
+    // loadCurrentUtc() on an object that had another zone must set the zone to UTC,
+    // otherwise the UTC fields would be read as local time of the old zone.
+    const int16_t zones[]={0,60,-300,330};
+    for (int16_t tz : zones)
+    {
+        BOOST_TEST_CONTEXT("tz=" << tz)
+        {
+            DateTime dt{Date{2020,1,1},Time{12,0,0},tz};
+            dt.loadCurrentUtc();
+            auto utc=DateTime::currentUtc();
+
+            BOOST_CHECK(dt.isValid());
+            BOOST_CHECK_EQUAL(dt.timezone(),0);
+            BOOST_CHECK_LE(std::abs(dt.diffMilliseconds(utc)),1000);
+        }
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

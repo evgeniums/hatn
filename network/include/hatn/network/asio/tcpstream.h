@@ -95,7 +95,9 @@ class HATN_NETWORK_EXPORT TcpStreamTraits : public WithSocket<TcpSocket>,
     private:
 
         TcpStream* m_stream;
-        common::AsioDeadlineTimer m_timeoutTimer;
+        // Held by SharedPtr: AsioTimer guards its async wait with a weak pointer to itself
+        // and refuses to start if it is not owned by a SharedPtr.
+        common::SharedPtr<common::AsioDeadlineTimer> m_timeoutTimer;
 
         inline common::WeakPtr<common::TaskContext> ctxWeakPtr() const;
         inline void leaveAsyncHandler();

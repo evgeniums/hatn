@@ -3,7 +3,10 @@ SET lib_name=rapidjson
 SET folder=%SRC%\%lib_name%
 SET repo_path=https://github.com/Tencent/%lib_name%
 
+SET GIT_REF=%RAPIDJSON_REF%
 CALL %SCRIPTS_ROOT%scripts/clonegit.bat
+if %errorlevel% neq 0 exit %errorlevel%
+SET GIT_REF=
 
 cd %folder%
 SET patch_file=%SCRIPTS_ROOT%libs/rapidjson.patch

@@ -3,7 +3,10 @@ SET lib_name=gflags
 SET folder=%SRC%\%lib_name%
 SET repo_path=https://github.com/gflags/%lib_name%
 
+SET GIT_REF=v%GFLAGS_VERSION%
 CALL %SCRIPTS_ROOT%/scripts/clonegit.bat
+if %errorlevel% neq 0 exit %errorlevel%
+SET GIT_REF=
 
 cd %build_dir%
 

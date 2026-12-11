@@ -2,9 +2,11 @@ export lib_name=hunspell
 
 export folder=$src_dir/$lib_name
 export repo_path=https://github.com/hunspell/hunspell
-export git_extra_args="-b v$hunspell_version --depth 1"
+# Pinned tag
+export git_ref=v$hunspell_version
 
 source $scripts_root/scripts/clonegit.sh
+unset git_ref
 
 # hunspell ships autotools (autogen.sh -> configure) plus checked-in MSVC projects and no CMake
 # build of its own -- a small CMake shim is copied over the clone's own (nonexistent)

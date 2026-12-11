@@ -3,7 +3,10 @@ SET lib_name=rocksdb
 SET folder=%SRC%\%lib_name%
 SET repo_path=https://github.com/facebook/%lib_name%
 
+SET GIT_REF=v%ROCKSDB_VERSION%
 CALL %SCRIPTS_ROOT%/scripts/clonegit.bat
+if %errorlevel% neq 0 exit %errorlevel%
+SET GIT_REF=
 
 cd %build_dir%
 
