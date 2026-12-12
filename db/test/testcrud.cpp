@@ -282,4 +282,50 @@ BOOST_AUTO_TEST_CASE(Simple1)
     HATN_CTX_INFO("Test finish")
 }
 
+// flush(true) syncs the WAL (RocksDB SyncWAL), which needs WritableFile::IsSyncThreadSafe() of the WAL file;
+// the encrypted file wrapper once lacked it: "SyncWAL() is not supported for this implementation of WAL file"
+BOOST_AUTO_TEST_CASE(FlushSync)
+{
+    HATN_CTX_SCOPE("Test FlushSync")
+
+    auto s=initSimpleSchema();
+
+    auto handler=[&s](std::shared_ptr<DbPlugin> plugin, std::shared_ptr<Client> client)
+    {
+        std::ignore=plugin;
+        auto& s1=std::get<1>(s);
+        auto& m1=std::get<0>(s);
+        setSchemaToClient(client,s1);
+
+        Topic topic{"topic1"};
+
+        auto o1=makeInitObject<simple1::type>();
+        o1.setFieldValue(simple1::f1,100);
+        o1.setFieldValue(simple1::f2,"hi");
+        const auto& id=o1.fieldValue(object::_id);
+
+        auto ec=client->create(topic,m1,&o1);
+        BOOST_REQUIRE(!ec);
+
+        ec=client->flush(false);
+        if (ec)
+        {
+            BOOST_TEST_MESSAGE(ec.message());
+        }
+        BOOST_CHECK(!ec);
+
+        ec=client->flush(true);
+        if (ec)
+        {
+            BOOST_TEST_MESSAGE(ec.message());
+        }
+        BOOST_CHECK(!ec);
+
+        auto r1=client->read(topic,m1,id);
+        BOOST_REQUIRE(!r1);
+        BOOST_CHECK_EQUAL(r1.value()->fieldValue(simple1::f1),100u);
+    };
+    PrepareDbAndRun::eachPlugin(handler,"simple1.jsonc");
+}
+
 BOOST_AUTO_TEST_SUITE_END()
