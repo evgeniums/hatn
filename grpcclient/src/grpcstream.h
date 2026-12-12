@@ -87,6 +87,7 @@ class HATN_GRPCCLIENT_EXPORT GrpcStream : public grpc::ClientBidiReactor<grpc::B
         std::atomic<bool> m_closed;
         std::atomic<bool> m_initialResponse;
         std::atomic<bool> m_readPending;
+        std::atomic<bool> m_closeRequested;
         grpc::ByteBuffer m_writeBuffer;
 
         common::MutexLock m_mutex;

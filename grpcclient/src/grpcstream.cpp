@@ -40,7 +40,8 @@ GrpcStream::GrpcStream(
         m_context(std::move(context)),
         m_closed(false),
         m_initialResponse(true),
-        m_readPending(false)
+        m_readPending(false),
+        m_closeRequested(false)
 {
 }
 
@@ -233,7 +234,28 @@ void GrpcStream::OnDone(const grpc::Status& status)
         m_closeCallback=CloseCb{};
     }
 
-    if (!status.ok())
+    if (m_closeRequested && status.error_code()==grpc::StatusCode::CANCELLED)
+    {
+        // The stream was closed on purpose: our own TryCancel() always ends with CANCELLED.
+        // That is the expected outcome of close(), not a failure. Without this branch the
+        // initial "x-hatn-status: success" header of the stream makes handleResponse() report
+        // the cancel as SERVER_RESPONDED_WITH_ERROR ("success"). A pending read/write can never
+        // complete now, so it is aborted, while the close itself succeeded.
+        auto ec=commonError(CommonError::ABORTED);
+        if (wcb)
+        {
+            wcb(ec);
+        }
+        if (rcb)
+        {
+            rcb(ec,{});
+        }
+        if (ccb)
+        {
+            ccb({});
+        }
+    }
+    else if (!status.ok())
     {
         auto resp=m_transport->handleResponse(
             m_context,
@@ -422,6 +444,7 @@ void GrpcStream::close(clientapi::StreamChannel::CloseCb callback)
 #if 0
     std::cerr << "GrpcStream::close trying cancel" << std::endl;
 #endif
+    m_closeRequested=true;
     m_context->TryCancel();
 }
 
