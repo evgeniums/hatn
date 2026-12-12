@@ -117,6 +117,12 @@ class HATN_ROCKSDB_EXPORT EncryptedWritableFile : public EncryptedSyncFile<Encry
 
         rocksdb::IOStatus Truncate(uint64_t size, const rocksdb::IOOptions& options,
                       rocksdb::IODebugContext* dbg) override;
+
+        // every file operation holds m_mutex, so Sync() may run beside Append()/Flush() (DB::SyncWAL, FlushWAL(true))
+        bool IsSyncThreadSafe() const override
+        {
+            return true;
+        }
 };
 
 using EncryptedRandomRWFileBase=EncryptedSyncFile<EncryptedReadFile<EncryptedFile,rocksdb::FSRandomRWFile>>;
