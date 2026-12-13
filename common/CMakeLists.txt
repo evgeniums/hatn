@@ -213,6 +213,7 @@ SET (HEADERS
     include/hatn/common/withsharedvalue.h
 
     include/hatn/common/utf8_tokenize.h
+    include/hatn/common/utf8_normalize.h
 )
 
 SET (HEADERS
@@ -289,6 +290,7 @@ SET (SOURCES
     src/taskcontext.cpp
 
     src/utf8_tokenize.cpp
+    src/utf8_normalize.cpp
 )
 
 SET (SOURCES
