@@ -56,6 +56,8 @@ cmake -G "Unix Makefiles" \
 				-Dre2_DIR=$deps/lib/cmake/grpc \
 				-Dc-ares_DIR=$deps/lib/cmake/c-ares \
 				-Dutf8proc_DIR=$deps/lib/cmake/utf8proc \
+				-DOpus_DIR=$deps/lib/cmake/Opus \
+				-DOgg_DIR=$deps/lib/cmake/Ogg \
 			    $project_src
 make -j$build_workers install
 cd -
