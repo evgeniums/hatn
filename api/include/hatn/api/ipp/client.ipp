@@ -467,15 +467,19 @@ template <typename RouterT,
          typename Traits>
 void Client<RouterT,Transport,SessionWrapperT,Traits>::updateNetworkState(bool disconnected)
 {
+    // The flag is kept while suspended too: the network may drop or come back while the app is in the
+    // background, and resume() must start from the latest state. Otherwise a network that came back
+    // during the suspend left the flag set, and every request after the foreground failed with
+    // NETWORK_NOT_CONNECTED until the next network change (todo-mobile-foreground-catchup-latency.md, bug B).
+    m_networkDisconnected.store(disconnected);
+
     if (m_suspended)
     {
         // Backgrounded: the transport's channels/sockets have been destroyed by suspend().
-        // Ignore network-state churn (e.g. a medium-switch notification) until resume()
+        // Ignore the rest of the network-state churn (e.g. a medium-switch notification) until resume()
         // rebuilds them, otherwise this would touch destroyed channel objects.
         return;
     }
-
-    m_networkDisconnected.store(disconnected);
 
     m_thread->execAsync(
         [this,clientCtx=sharedMainCtx(),disconnected]()
